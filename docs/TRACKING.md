@@ -7,6 +7,88 @@ Newest phase on top. Update this file with every meaningful change (feature, ref
 
 ---
 
+## Phase 8 — AI input by voice and text (December 1, 2026)
+
+**Status:** 🚧 Released to `main` December 1, 2026; the provider switch waits for the `app_settings` migration
+
+### Added
+
+| Item | Location | Status |
+|---|---|---|
+| Text → transaction drafts: DeepSeek (`deepseek-flash`) primary, Gemini (`gemini-3.5-flash-lite`) backup | `lib/ai.js`, `app/api/ai/route.js` | ✅ |
+| Voice → text by the same provider: DeepSeek `/v1/tools/asr` (paid per audio hour) or Gemini inline audio | `lib/ai.js`, `app/api/ai/route.js` | ✅ |
+| Recorder (max 60 s, re-encoded to 16 kHz mono WAV) | `components/use-recorder.js` | ✅ |
+| "Input AI" sheet: record or type, correct the transcript, editable preview, then save | `components/ai-input.jsx` | ✅ |
+| Provider switch in Pengaturan (`aiProvider` inside `app_settings.data`, no new migration) | `app/(app)/settings/page.js`, `lib/settings-schema.js` | ✅ |
+| Shared transaction fields reused by the manual form and the AI preview | `components/transaction-form.jsx` | ✅ |
+
+### Decisions
+
+- DeepSeek is primary; Gemini free tier is only for when the DeepSeek balance runs out. Switching is manual (no automatic fallback).
+- Nothing is saved without the user confirming the preview.
+- Keyword rules from Pengaturan override the model's category (whole-word match, applied on the server).
+- Free-tier Gemini content may be used by Google to improve its products.
+
+### Verified
+
+- `npm run build` and `npm run test:migration` green (provider APIs mocked).
+- Real DeepSeek and Gemini called with sample text and synthesized recordings against a mock database; browser flows (incl. recording with a fake microphone) checked on desktop and mobile widths.
+- Not tested: a real microphone with spoken Indonesian, iOS Safari / installed PWA.
+
+### To release
+
+1. 📌 Apply the `app_settings` migration (Phase 7), otherwise the switch is not shown and DeepSeek is used.
+2. ✅ `DEEPSEEK_API_KEY` and `GEMINI_API_KEY` set on the Vercel project (Production). Add them to `.env.local` for local use.
+
+---
+
+## Phase 7 — Shared settings (December 1, 2026)
+
+**Status:** 🚧 Released to `main` December 1, 2026; Supabase migration not applied
+
+### Added
+
+| Item | Location | Status |
+|---|---|---|
+| `app_settings` table (single JSON row, seeded with the bot's previous values) | `telekas-bot/supabase/migrations/20261201000000_telekas_settings.sql` | 📌 apply to Supabase |
+| `GET` / `PUT /api/settings` with validation and stale-write protection (409) | `app/api/settings/`, `lib/settings.js`, `lib/settings-schema.js` | ✅ |
+| Pengaturan page: period start day, week start, sources, categories, keywords | `app/(app)/settings/page.js` | ✅ |
+| Bot parser and reports read the same settings | `telekas-bot/lib/settings.js`, `parser.js`, `reports.js` | ✅ |
+
+### Behaviour changes
+
+- Default period is now the cycle that contains today (from the start day onwards, the previous default showed the cycle that had just ended).
+- Weekly chart follows calendar weeks from the configured first day, not 7-day chunks from the cycle start.
+- Sunday as week start now works.
+
+### To release
+
+1. 📌 Apply the migration. 2. ✅ Bot and dashboard deployed (both fall back to old behaviour without the table).
+
+---
+
+## Phase 6 — Transaction CRUD (December 1, 2026)
+
+**Status:** ✅ Released to `main` December 1, 2026
+
+### Added
+
+| Item | Location | Status |
+|---|---|---|
+| Create / update / soft-delete (`deleted_at`) on Supabase, server-side validation | `lib/transactions.js` | ✅ |
+| `POST /api/transactions`, `PATCH` + `DELETE /api/transactions/[id]` | `app/api/transactions/` | ✅ |
+| Add / edit / delete sheet; desktop "Tambah" + action column; mobile + button and tap-to-edit | `components/transaction-form.jsx`, `app/(app)/transactions/page.js` | ✅ |
+| `reload()` — refetch after a write without skeleton or pagination reset | `components/dashboard-provider.jsx` | ✅ |
+
+### Decisions
+
+- Any logged-in user may edit/delete any transaction (shared household book).
+- New rows: `created_by` = login username, `sumber_data` = `Dashboard`. Editing never changes either.
+- Writes require `TRANSACTION_STORE=supabase` (503 otherwise). No schema migration.
+- Bot `/undo` also sees dashboard-created rows of the mapped user.
+
+---
+
 ## Phase 5 — Post-Redesign Fixes (July 16, 2026)
 
 **Status:** ✅ Complete (not yet committed)

@@ -8,7 +8,7 @@ import {
   useMemo,
   useState,
 } from "react";
-import { getMonthlyCycleRange, toISODate } from "@/lib/dates";
+import { currentCycle, getMonthlyCycleRange, toISODate } from "@/lib/dates";
 
 const DashboardContext = createContext(null);
 
@@ -31,9 +31,16 @@ function applyClientFilters(txs, { sumberDana, categories, search }) {
 
 export default function DashboardProvider({ children }) {
   const now = useMemo(() => new Date(), []);
-  const monthlyStartDay = Number(
-    process.env.NEXT_PUBLIC_DEFAULT_MONTHLY_START_DAY || 1
-  );
+
+  // null until loaded; data fetches wait so they use the saved period.
+  const [settingsState, setSettingsState] = useState(null);
+  const [settingsError, setSettingsError] = useState("");
+  const settings = settingsState?.settings;
+  const monthlyStartDay =
+    settings?.monthlyStartDay ??
+    Number(process.env.NEXT_PUBLIC_DEFAULT_MONTHLY_START_DAY || 1);
+  const weekStartDay = settings?.weekStartDay ?? "monday";
+  const settingsReady = !!settingsState;
 
   const [currentUser, setCurrentUser] = useState("");
   const [createdBy, setCreatedBy] = useState("");
@@ -41,8 +48,10 @@ export default function DashboardProvider({ children }) {
   const [categories, setCategories] = useState([]);
   const [search, setSearch] = useState("");
 
-  const [selectedMonth, setSelectedMonth] = useState(now.getMonth() + 1);
-  const [selectedYear, setSelectedYear] = useState(now.getFullYear());
+  // null = follow the cycle that contains today.
+  const [selection, setSelection] = useState(null);
+  const current = useMemo(() => currentCycle(now, monthlyStartDay), [now, monthlyStartDay]);
+  const { month: selectedMonth, year: selectedYear } = selection ?? current;
 
   const [cycleTx, setCycleTx] = useState([]);
   const [wideTx, setWideTx] = useState([]);
@@ -55,7 +64,7 @@ export default function DashboardProvider({ children }) {
   const [allCategories, setAllCategories] = useState([]);
 
   const isCurrentMonth =
-    selectedMonth === now.getMonth() + 1 && selectedYear === now.getFullYear();
+    selectedMonth === current.month && selectedYear === current.year;
 
   const activeRange = useMemo(
     () => getMonthlyCycleRange(selectedYear, selectedMonth, monthlyStartDay),
@@ -71,30 +80,41 @@ export default function DashboardProvider({ children }) {
     return { start: toISODate(start), end: toISODate(now) };
   }, [now]);
 
-  const goPrev = useCallback(() => {
-    setSelectedMonth((m) => {
-      if (m === 1) {
-        setSelectedYear((y) => y - 1);
-        return 12;
-      }
-      return m - 1;
-    });
+  const shift = useCallback(
+    (delta) => {
+      setSelection((prev) => {
+        const { month, year } = prev ?? current;
+        const next = new Date(year, month - 1 + delta, 1);
+        return { month: next.getMonth() + 1, year: next.getFullYear() };
+      });
+    },
+    [current]
+  );
+  const goPrev = useCallback(() => shift(-1), [shift]);
+  const goNext = useCallback(() => shift(1), [shift]);
+  const goToday = useCallback(() => setSelection(null), []);
+
+  const applySettings = useCallback((next) => {
+    setSettingsState(next);
+    setSettingsError("");
+    setSelection(null);
   }, []);
 
-  const goNext = useCallback(() => {
-    setSelectedMonth((m) => {
-      if (m === 12) {
-        setSelectedYear((y) => y + 1);
-        return 1;
-      }
-      return m + 1;
-    });
-  }, []);
+  const reloadSettings = useCallback(async () => {
+    try {
+      const res = await fetch("/api/settings", { cache: "no-store" });
+      if (!res.ok) throw new Error("settings request failed");
+      applySettings(await res.json());
+    } catch {
+      setSettingsError("Gagal memuat pengaturan. Muat ulang halaman.");
+      // Keep the dashboard usable with env defaults if nothing was loaded yet.
+      setSettingsState((prev) => prev ?? { configured: false, updatedAt: null, settings: null });
+    }
+  }, [applySettings]);
 
-  const goToday = useCallback(() => {
-    setSelectedMonth(now.getMonth() + 1);
-    setSelectedYear(now.getFullYear());
-  }, [now]);
+  useEffect(() => {
+    reloadSettings();
+  }, [reloadSettings]);
 
   // Current user → default createdBy filter
   useEffect(() => {
@@ -111,6 +131,7 @@ export default function DashboardProvider({ children }) {
 
   // Unfiltered cycle fetch → filter options
   useEffect(() => {
+    if (!settingsReady) return;
     const params = new URLSearchParams({
       start: activeRange.start,
       end: activeRange.end,
@@ -125,7 +146,7 @@ export default function DashboardProvider({ children }) {
         setAllCategories([...new Set(txs.map((t) => t.kategori).filter(Boolean))].sort());
       })
       .catch(() => {});
-  }, [activeRange]);
+  }, [activeRange, settingsReady]);
 
   const fetchRange = useCallback(
     async (range) => {
@@ -144,6 +165,7 @@ export default function DashboardProvider({ children }) {
 
   // Cycle + wide fetches
   useEffect(() => {
+    if (!settingsReady) return;
     let cancelled = false;
     setLoading(true);
     setError(null);
@@ -164,11 +186,10 @@ export default function DashboardProvider({ children }) {
     return () => {
       cancelled = true;
     };
-  }, [activeRange, wideRange, fetchRange]);
+  }, [activeRange, wideRange, fetchRange, settingsReady]);
 
-  const refresh = useCallback(async () => {
-    if (refreshing) return;
-    setRefreshing(true);
+  // Refetch in place (no skeleton) — used after create/update/delete.
+  const reload = useCallback(async () => {
     try {
       const [cycle, wide, optionsResponse] = await Promise.all([
         fetchRange(activeRange),
@@ -185,10 +206,15 @@ export default function DashboardProvider({ children }) {
       setError(null);
     } catch (err) {
       setError(err.message);
-    } finally {
-      setRefreshing(false);
     }
-  }, [refreshing, fetchRange, activeRange, wideRange]);
+  }, [fetchRange, activeRange, wideRange]);
+
+  const refresh = useCallback(async () => {
+    if (refreshing) return;
+    setRefreshing(true);
+    await reload();
+    setRefreshing(false);
+  }, [refreshing, reload]);
 
   const clientFilters = useMemo(
     () => ({ sumberDana, categories, search }),
@@ -221,7 +247,13 @@ export default function DashboardProvider({ children }) {
     setCategories,
     search,
     setSearch,
+    settingsState,
+    settings,
+    settingsError,
+    applySettings,
+    reloadSettings,
     monthlyStartDay,
+    weekStartDay,
     selectedMonth,
     selectedYear,
     isCurrentMonth,
@@ -237,7 +269,8 @@ export default function DashboardProvider({ children }) {
     loading,
     refreshing,
     refresh,
-    error,
+    reload,
+    error: error || settingsError || null,
     allCreatedBy,
     allSources,
     allCategories,

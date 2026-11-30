@@ -18,14 +18,14 @@ import {
 } from "@/lib/aggregate";
 
 export default function InsightsPage() {
-  const { filteredCycle, filteredWide, activeRange, loading, refreshing, error } = useDashboard();
+  const { filteredCycle, filteredWide, activeRange, weekStartDay, loading, refreshing, error } = useDashboard();
 
   const expenses = useMemo(() => expensesOf(filteredCycle), [filteredCycle]);
   const wideExpenses = useMemo(() => expensesOf(filteredWide), [filteredWide]);
 
   const categoriesData = useMemo(() => byCategory(expenses), [expenses]);
   const sourcesData = useMemo(() => bySource(expenses), [expenses]);
-  const weeks = useMemo(() => weekSeries(expenses, activeRange), [expenses, activeRange]);
+  const weeks = useMemo(() => weekSeries(expenses, activeRange, weekStartDay), [expenses, activeRange, weekStartDay]);
   const months6 = useMemo(() => monthlySeries(wideExpenses, 6), [wideExpenses]);
 
   const weekAvg = weeks.length

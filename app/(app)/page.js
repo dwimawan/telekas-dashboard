@@ -26,6 +26,7 @@ export default function DashboardPage() {
     filteredCycle,
     filteredWide,
     activeRange,
+    weekStartDay,
     loading,
     refreshing,
     error,
@@ -35,13 +36,13 @@ export default function DashboardPage() {
   const wideExpenses = useMemo(() => expensesOf(filteredWide), [filteredWide]);
 
   const spendToday = useMemo(() => totalToday(wideExpenses), [wideExpenses]);
-  const spendWeek = useMemo(() => totalThisWeek(wideExpenses), [wideExpenses]);
+  const spendWeek = useMemo(() => totalThisWeek(wideExpenses, weekStartDay), [wideExpenses, weekStartDay]);
   const spendCycle = useMemo(() => sumNominal(expenses), [expenses]);
 
   const months6 = useMemo(() => monthlySeries(wideExpenses, 6), [wideExpenses]);
 
   const daily = useMemo(() => dailySeries(expenses, activeRange), [expenses, activeRange]);
-  const weeks = useMemo(() => weekSeries(expenses, activeRange), [expenses, activeRange]);
+  const weeks = useMemo(() => weekSeries(expenses, activeRange, weekStartDay), [expenses, activeRange, weekStartDay]);
   const categoriesData = useMemo(() => byCategory(expenses), [expenses]);
   const sourcesData = useMemo(() => bySource(expenses), [expenses]);
   const top5 = useMemo(() => topSpending(expenses), [expenses]);

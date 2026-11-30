@@ -1,30 +1,42 @@
 "use client";
 
+import Link from "next/link";
 import { ChevronRight } from "lucide-react";
 import { useDashboard } from "@/components/dashboard-provider";
 import { useLogout } from "@/components/app-shell";
 import { Card } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
 import { initialsOf, categoryColor } from "@/lib/utils";
+import { AI_PROVIDER_OPTIONS, toAiProvider, WEEK_DAY_OPTIONS } from "@/lib/settings-schema";
 
-const WEEKDAY_LABELS = {
-  monday: "Senin",
-  tuesday: "Selasa",
-  wednesday: "Rabu",
-  thursday: "Kamis",
-  friday: "Jumat",
-  saturday: "Sabtu",
-  sunday: "Minggu",
-};
+function SettingRow({ title, hint, children }) {
+  return (
+    <Link href="/settings" className="flex items-center gap-3 p-4 transition-colors hover:bg-secondary/50">
+      <div className="flex flex-1 flex-col gap-0.5">
+        <div className="text-[15px] font-bold">{title}</div>
+        <div className="text-xs font-semibold text-muted-foreground">{hint}</div>
+      </div>
+      {children}
+      <ChevronRight className="h-4 w-4 text-faint" />
+    </Link>
+  );
+}
+
+function Badge({ children }) {
+  return (
+    <div className="rounded-full bg-secondary px-3.5 py-1.5 text-[13px] font-extrabold text-primary">{children}</div>
+  );
+}
 
 export default function ProfilePage() {
-  const { currentUser, monthlyStartDay, allCategories } = useDashboard();
+  const { currentUser, monthlyStartDay, weekStartDay, settings, allCategories } = useDashboard();
   const logout = useLogout();
 
-  const weekStart =
-    WEEKDAY_LABELS[
-      String(process.env.NEXT_PUBLIC_WEEK_START_DAY || "monday").toLowerCase()
-    ] || "Senin";
+  const weekStart = WEEK_DAY_OPTIONS.find(([value]) => value === weekStartDay)?.[1] ?? "Senin";
+  const categories = settings?.categories.length
+    ? settings.categories.map((c) => c.name)
+    : allCategories;
+  const sources = settings?.sources ?? [];
 
   return (
     <div className="mx-auto flex max-w-xl flex-col gap-6">
@@ -41,49 +53,29 @@ export default function ProfilePage() {
       <div className="flex flex-col gap-2.5">
         <div className="pl-1 text-[13px] font-bold text-muted-foreground">Preferensi</div>
         <Card className="overflow-hidden rounded-card-lg">
-          <div className="flex items-center gap-3 p-4">
-            <div className="flex flex-1 flex-col gap-0.5">
-              <div className="text-[15px] font-bold">Awal periode bulanan</div>
-              <div className="text-xs font-semibold text-muted-foreground">
-                Siklus bulan mulai tanggal {monthlyStartDay}
-              </div>
-            </div>
-            <div className="rounded-full bg-secondary px-3.5 py-1.5 text-[13px] font-extrabold text-primary">
-              Tanggal {monthlyStartDay}
-            </div>
-          </div>
+          <SettingRow title="Awal periode bulanan" hint={`Siklus bulan mulai tanggal ${monthlyStartDay}`}>
+            <Badge>Tanggal {monthlyStartDay}</Badge>
+          </SettingRow>
           <Separator className="ml-4 w-auto" />
-          <div className="flex items-center gap-3 p-4">
-            <div className="flex flex-1 flex-col gap-0.5">
-              <div className="text-[15px] font-bold">Awal minggu</div>
-              <div className="text-xs font-semibold text-muted-foreground">
-                Hari pertama dalam seminggu
-              </div>
-            </div>
-            <div className="rounded-full bg-secondary px-3.5 py-1.5 text-[13px] font-extrabold text-primary">
-              {weekStart}
-            </div>
-          </div>
+          <SettingRow title="Awal minggu" hint="Hari pertama dalam seminggu">
+            <Badge>{weekStart}</Badge>
+          </SettingRow>
           <Separator className="ml-4 w-auto" />
-          <div className="flex items-center gap-3 p-4">
-            <div className="flex flex-1 flex-col gap-0.5">
-              <div className="text-[15px] font-bold">Kategori</div>
-              <div className="text-xs font-semibold text-muted-foreground">
-                {allCategories.length} kategori dari TeleKas Bot
-              </div>
-            </div>
+          <SettingRow title="Sumber dana" hint={settings?.defaultSource ? `Default ${settings.defaultSource}` : "Belum diatur"}>
+            <Badge>{sources.length}</Badge>
+          </SettingRow>
+          <Separator className="ml-4 w-auto" />
+          <SettingRow title="Kategori & kata kunci" hint={`${categories.length} kategori`}>
             <div className="flex gap-1">
-              {allCategories.slice(0, 4).map((c) => (
-                <span
-                  key={c}
-                  title={c}
-                  className="h-2.5 w-2.5 rounded-[3px]"
-                  style={{ background: categoryColor(c) }}
-                />
+              {categories.slice(0, 4).map((c) => (
+                <span key={c} title={c} className="h-2.5 w-2.5 rounded-[3px]" style={{ background: categoryColor(c) }} />
               ))}
             </div>
-            <ChevronRight className="h-4 w-4 text-faint" />
-          </div>
+          </SettingRow>
+          <Separator className="ml-4 w-auto" />
+          <SettingRow title="Provider AI" hint="Input suara & teks">
+            <Badge>{AI_PROVIDER_OPTIONS.find(([id]) => id === toAiProvider(settings?.aiProvider))[1]}</Badge>
+          </SettingRow>
         </Card>
       </div>
 

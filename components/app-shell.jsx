@@ -18,6 +18,8 @@ const NAV = [
 const DESKTOP_NAV = NAV.filter(({ href }) => href !== "/insights");
 
 function isActive(pathname, href) {
+  // Pengaturan is reached from Profil.
+  if (href === "/profile" && pathname.startsWith("/settings")) return true;
   return href === "/" ? pathname === "/" : pathname.startsWith(href);
 }
 
