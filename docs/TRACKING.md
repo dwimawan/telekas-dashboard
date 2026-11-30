@@ -9,7 +9,7 @@ Newest phase on top. Update this file with every meaningful change (feature, ref
 
 ## Phase 8 — AI input by voice and text (December 1, 2026)
 
-**Status:** 🚧 Released to `main` December 1, 2026; the provider switch waits for the `app_settings` migration
+**Status:** ✅ Released to `main` December 1, 2026; `app_settings` migration applied the same day
 
 ### Added
 
@@ -37,20 +37,20 @@ Newest phase on top. Update this file with every meaningful change (feature, ref
 
 ### To release
 
-1. 📌 Apply the `app_settings` migration (Phase 7), otherwise the switch is not shown and DeepSeek is used.
+1. ✅ `app_settings` migration applied (Phase 7). No provider is stored yet, so DeepSeek is used until switched in Pengaturan.
 2. ✅ `DEEPSEEK_API_KEY` and `GEMINI_API_KEY` set on the Vercel project (Production). Add them to `.env.local` for local use.
 
 ---
 
 ## Phase 7 — Shared settings (December 1, 2026)
 
-**Status:** 🚧 Released to `main` December 1, 2026; Supabase migration not applied
+**Status:** ✅ Released to `main` December 1, 2026; Supabase migration applied
 
 ### Added
 
 | Item | Location | Status |
 |---|---|---|
-| `app_settings` table (single JSON row, seeded with the bot's previous values) | `telekas-bot/supabase/migrations/20261201000000_telekas_settings.sql` | 📌 apply to Supabase |
+| `app_settings` table (single JSON row, seeded with the bot's previous values) | `telekas-bot/supabase/migrations/20261130232352_telekas_settings.sql` | ✅ applied |
 | `GET` / `PUT /api/settings` with validation and stale-write protection (409) | `app/api/settings/`, `lib/settings.js`, `lib/settings-schema.js` | ✅ |
 | Pengaturan page: period start day, week start, sources, categories, keywords | `app/(app)/settings/page.js` | ✅ |
 | Bot parser and reports read the same settings | `telekas-bot/lib/settings.js`, `parser.js`, `reports.js` | ✅ |
@@ -63,7 +63,9 @@ Newest phase on top. Update this file with every meaningful change (feature, ref
 
 ### To release
 
-1. 📌 Apply the migration. 2. ✅ Bot and dashboard deployed (both fall back to old behaviour without the table).
+1. ✅ Migration applied through Supabase MCP December 1, 2026 (UTC version `20261130232352`): seed identical to the bot defaults, RLS on, no `anon`/`authenticated` access, read with the bot's own code.
+2. ✅ Bot and dashboard deployed (both fall back to old behaviour without the table).
+3. 📌 Not tested yet: saving from the Pengaturan page on production.
 
 ---
 
