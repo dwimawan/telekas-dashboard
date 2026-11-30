@@ -6,7 +6,8 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "next lint"
+    "lint": "next lint",
+    "test:migration": "node --test test/transactions.cjs"
   },
   "dependencies": {
     "@radix-ui/react-dialog": "^1.1.19",

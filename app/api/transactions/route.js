@@ -1,6 +1,5 @@
 import { NextResponse } from "next/server";
-import { fetchTransactions } from "@/lib/sheets";
-import { parseTanggal } from "@/lib/dates";
+import { fetchTransactions, validDate } from "@/lib/transactions";
 import { verify } from "@/lib/auth";
 
 export const dynamic = "force-dynamic";
@@ -10,7 +9,8 @@ function getUsername(request) {
     const token = request.cookies.get("telefinance_token")?.value;
     if (!token) return null;
     const payload = verify(token);
-    return payload?.username || null;
+    const credentials = JSON.parse(process.env.CREDENTIALS || "{}");
+    return payload?.username && Object.hasOwn(credentials, payload.username) ? payload.username : null;
   } catch {
     return null;
   }
@@ -24,31 +24,19 @@ export async function GET(request) {
     const createdByParam = searchParams.get("createdBy");
 
     const username = getUsername(request);
+    if (!username) return NextResponse.json({ error: "Unauthorized" }, { status: 401, headers: { "Cache-Control": "private, no-store" } });
     const createdBy = searchParams.has("createdBy") ? createdByParam : (username || "");
 
-    const transactions = await fetchTransactions();
-
-    const startDate = start ? new Date(`${start}T00:00:00`) : null;
-    const endDate = end ? new Date(`${end}T23:59:59`) : null;
-
-    const filtered = transactions.filter((tx) => {
-      const d = parseTanggal(tx.tanggal);
-      if (!d) return false;
-      if (startDate && d < startDate) return false;
-      if (endDate && d > endDate) return false;
-      if (createdBy && tx.createdBy?.toLowerCase() !== createdBy.toLowerCase()) return false;
-      return true;
-    });
-
-    // Newest first
-    filtered.sort((a, b) => parseTanggal(b.tanggal) - parseTanggal(a.tanggal));
-
-    return NextResponse.json({ transactions: filtered });
+    if ((start && !validDate(start)) || (end && !validDate(end)) || (start && end && start > end) || (createdBy && (createdBy.length > 128 || /[\x00-\x1f]/.test(createdBy)))) {
+      return NextResponse.json({ error: "Parameter filter tidak valid" }, { status: 400, headers: { "Cache-Control": "private, no-store" } });
+    }
+    const transactions = await fetchTransactions({ start, end, createdBy });
+    return NextResponse.json({ transactions }, { headers: { "Cache-Control": "private, no-store" } });
   } catch (err) {
     console.error(err);
     return NextResponse.json(
-      { error: err.message || "Failed to load transactions" },
-      { status: 500 }
+      { error: "Gagal memuat transaksi. Silakan coba kembali." },
+      { status: 500, headers: { "Cache-Control": "private, no-store" } }
     );
   }
 }

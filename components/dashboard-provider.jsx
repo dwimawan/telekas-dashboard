@@ -170,10 +170,16 @@ export default function DashboardProvider({ children }) {
     if (refreshing) return;
     setRefreshing(true);
     try {
-      const [cycle, wide] = await Promise.all([
+      const [cycle, wide, optionsResponse] = await Promise.all([
         fetchRange(activeRange),
         fetchRange(wideRange),
+        fetch(`/api/transactions?${new URLSearchParams({ start: activeRange.start, end: activeRange.end, createdBy: "" })}`, { cache: "no-store" }),
       ]);
+      if (!optionsResponse.ok) throw new Error("Gagal memuat pilihan filter");
+      const { transactions: options = [] } = await optionsResponse.json();
+      setAllCreatedBy([...new Set(options.map(t => t.createdBy).filter(Boolean))].sort());
+      setAllSources([...new Set(options.map(t => t.source).filter(Boolean))].sort());
+      setAllCategories([...new Set(options.map(t => t.kategori).filter(Boolean))].sort());
       setCycleTx(cycle);
       setWideTx(wide);
       setError(null);

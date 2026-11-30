@@ -93,3 +93,8 @@ components/
 - Grafik kategori (bar/pie) — bisa pakai `recharts` bila dibutuhkan nanti.
 - Export ke CSV/Excel dari hasil filter.
 - Multi-sheet / multi-user jika bot juga dikembangkan ke arah itu.
+# Sumber transaksi Supabase
+
+Repository server-only pada `lib/transactions.js` mendukung `TRANSACTION_STORE=supabase`, `SUPABASE_URL`, dan `SUPABASE_SECRET_KEY`. Login `CREDENTIALS`/`JWT_SECRET` serta akses bersama tetap digunakan. API memvalidasi sesi/filter, memakai paginasi keyset lengkap, mengabaikan soft delete, dan mengembalikan respons privat/no-store. Default Sheets memungkinkan persiapan release sebelum cutover.
+
+Ikuti [runbook migrasi bersama](../telekas-bot/docs/MIGRATION-RUNBOOK.md) sebelum aktivasi. Jalankan `npm run build` lalu `npm run test:migration` untuk menguji production API lokal dengan mock Supabase (login, >1.000 transaksi, filter, total, dan refresh). Jangan menambahkan credential istimewa dengan prefix `NEXT_PUBLIC_`.
