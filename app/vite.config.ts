@@ -1,10 +1,11 @@
 import { defineConfig, loadEnv, type Connect, type Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
 import { handleAi, type AiEnv } from './server/ai';
+import { aiSettings } from './server/vercel';
 
 const MAX_BODY = 12 * 1024 * 1024;
 
-// Mounts POST /api/ai/{parse,receipt,transcribe} on the dev and preview servers.
+// Mounts POST /api/ai/{parse,receipt,transcribe,voice} on the dev and preview servers.
 // Keys come from non-VITE_ env vars, which Vite never exposes to the browser.
 function aiApi(env: AiEnv): Plugin {
   const middleware: Connect.NextHandleFunction = (req, res) => {
@@ -36,7 +37,10 @@ function aiApi(env: AiEnv): Plugin {
       let body: unknown;
       try { body = JSON.parse(Buffer.concat(chunks).toString('utf8')); } catch { return reply(400, { error: 'bad_request' }); }
       const route = (req.url ?? '').split('?')[0].replace(/^\/+|\/+$/g, '');
-      void handleAi(route, body, env).then((r) => reply(r.status, r.json));
+      // Sign-in is optional here (local only), but a signed-in call follows the owner's AI provider choice.
+      void aiSettings(req.headers.authorization, env)
+        .then((caller) => handleAi(route, body, env, fetch, { provider: caller.signedIn ? caller.provider : undefined }))
+        .then((r) => reply(r.status, r.json));
     });
   };
   return {

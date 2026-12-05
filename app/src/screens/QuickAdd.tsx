@@ -4,7 +4,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { DateField, DatePicker, OptionPicker, Select, type DateSpec, type PickerSpec } from '../components/pickers';
 import { create } from 'zustand';
 import { currencySymbol, dayKey, parseAmountInput, uid, type Frequency, type Lang, type TxType } from '../lib/core';
-import { AiFailure, parseNote, recordingToWav, scanReceipt, transcribe, type AiCtx, type AiDraft } from '../lib/ai';
+import { AiFailure, parseNote, recordingToWav, scanReceipt, voiceNote, type AiCtx, type AiDraft } from '../lib/ai';
 import { useT, type TKey } from '../lib/i18n';
 import { addStart } from '../lib/settingsModel';
 import { useStore, type TxSource } from '../store/store';
@@ -184,10 +184,11 @@ function Sheet() {
       if (r.cancelled) return;
       setPhase('thinking');
       try {
-        const said = (await transcribe(await recordingToWav(new Blob(r.chunks, { type: mr.mimeType })), voiceLang)).trim();
+        const { text: heard, drafts } = await voiceNote(await recordingToWav(new Blob(r.chunks, { type: mr.mimeType })), voiceLang, ctx());
+        const said = heard.trim();
         if (!said) { setPhase('idle'); setError('ai.err.silent'); return; }
         setText(said);
-        await parse(said, 'voice');
+        accept(drafts, 'voice');
       } catch (e) { fail(e); }
     };
     rec.current = r;

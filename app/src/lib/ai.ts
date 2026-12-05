@@ -35,7 +35,9 @@ async function call<T>(route: string, body: unknown): Promise<T> {
 }
 
 export const parseNote = (text: string, ctx: AiCtx) => call<{ drafts: AiDraft[] }>('parse', { text, ...ctx }).then((r) => r.drafts);
-export const transcribe = (audio: string, lang: Lang) => call<{ text: string }>('transcribe', { audio, mimeType: 'audio/wav', lang }).then((r) => r.text);
+// Transcribe and parse in one request: one upload and one sign-in check instead of two.
+export const voiceNote = (audio: string, voiceLang: Lang, ctx: AiCtx) =>
+  call<{ text: string; drafts: AiDraft[] }>('voice', { audio, mimeType: 'audio/wav', voiceLang, ...ctx });
 export async function scanReceipt(file: File, ctx: AiCtx): Promise<AiDraft[]> {
   const { data, mimeType } = await imageForUpload(file);
   return call<{ drafts: AiDraft[] }>('receipt', { image: data, mimeType, ...ctx }).then((r) => r.drafts);
@@ -60,7 +62,8 @@ async function imageForUpload(file: File): Promise<{ data: string; mimeType: str
     const url = canvas.toDataURL('image/jpeg', 0.85);
     return { data: url.slice(url.indexOf(',') + 1), mimeType: 'image/jpeg' };
   } catch {
-    if (file.size > 6_000_000) throw new AiFailure('too_large');
+    // Base64 adds a third, and Vercel rejects request bodies over 4.5 MB.
+    if (file.size > 3_000_000) throw new AiFailure('too_large');
     return { data: bytesToBase64(new Uint8Array(await file.arrayBuffer())), mimeType: file.type || 'image/jpeg' };
   }
 }

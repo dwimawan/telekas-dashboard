@@ -12,7 +12,7 @@ import {
   latestTx, searchCurrencies, suggestedCurrency, type Appearance, type MenuRow, type Mode, type RowDetail,
 } from '../lib/settingsModel';
 import { isOn, useStore } from '../store/store';
-import { eraseEverywhere, eraseThisDevice, refreshSpaceAccess, resetPassword, signIn, signOut, signUp, setSpaceAccess, spaceSharing, supabase, syncNow, useMembers, useSpaceAccess, useSync } from '../store/sync';
+import { eraseEverywhere, eraseThisDevice, refreshAiSettings, refreshSpaceAccess, resetPassword, saveAiProvider, signIn, signOut, signUp, setSpaceAccess, spaceSharing, supabase, syncNow, useAiSettings, useMembers, useSpaceAccess, useSync, type AiProviderName } from '../store/sync';
 import { Card, SectionTitle, toast,useActive, useCategoryLook, useWalletName } from '../components/ui';
 import { errText, HouseholdCard } from './Household';
 import { askConfirm, askText, DateField, notify, OptionPicker, Select } from '../components/pickers';
@@ -34,6 +34,8 @@ function Hub() {
   const featuresOn = (['arus', 'langganan', 'kekayaan'] as const).filter((f) => isOn(space, f)).length;
   const days = daysUsing(s.spaces.map((x) => x.createdAt), new Date());
   const handle = sync.userId && sync.email ? sync.email.split('@')[0] : undefined;
+  const ai = useAiSettings((x) => x.value);
+  useEffect(() => { if (sync.userId) void refreshAiSettings(); }, [sync.userId]);
   const Tile = ({ icon, label, detail, to }: { icon: IconName; label: string; detail?: string; to: string }) => (
     <button type="button" className="st-tile" aria-label={detail ? `${label}, ${detail}` : label} onClick={() => push(to)}>
       <Icon name={icon} /><span className="st-row-text"><span className="st-choice-title">{label}</span>{detail && <small>{detail}</small>}</span>
@@ -58,6 +60,8 @@ function Hub() {
         <Tile icon="lock" label={t('st.tileHousehold')} to="/settings/household" />
       </div>
       <Panel><ListRow icon="gear" label={t('st.rowSettings')} sub={t('st.rowSettingsSub')} onPress={() => push('/settings/general')} /></Panel>
+      {/* App owner only (reoyenza.app_config); the server refuses anyone else anyway. */}
+      {ai?.owner && <Panel><ListRow icon="chat" label={t('st.aiProvider')} sub={t('st.aiProviderSub')} detail={t(`st.ai.${ai.provider}Title`)} onPress={() => push('/settings/ai')} /></Panel>}
       <div className="st-badges"><span>{t('st.version', { v: VERSION })}</span><span className={sync.userId ? '' : 'local'}>{sync.userId ? t('st.synced') : t('st.localOnly')}</span></div>
     </Sheet>
   );
@@ -232,6 +236,32 @@ function TrackingModePage() {
       <InfoDialog open={!!done} onClose={() => { setDone(undefined); closeFlow(); }} icon={done && MODE_ICON[done]} title={done ? t(`st.modes.${done}`) : ''}
         body={done && t(`st.modes.explain.${done}`)} bullets={done ? ([1, 2, 3] as const).map((i) => t(`st.modes.explain.${done}${i}` as TKey)) : []}
         actions={[{ label: t('st.modes.okay') }]} />
+    </Sheet>
+  );
+}
+
+// ---------------------------------------------------------------- AI provider (app owner only; draft → Save)
+function AiProviderPage() {
+  const { t } = useT();
+  const { closeSheet } = useSettingsNav();
+  const ai = useAiSettings((x) => x.value);
+  const [draft, setDraft] = useState<AiProviderName>(ai?.provider ?? 'deepseek');
+  const [busy, setBusy] = useState(false);
+  useEffect(() => { if (ai) setDraft(ai.provider); }, [ai?.provider]); // eslint-disable-line react-hooks/exhaustive-deps
+  if (!ai?.owner) return null;
+  const save = async () => {
+    setBusy(true);
+    const r = await saveAiProvider(draft);
+    setBusy(false);
+    if (!r.ok) { toast(errText(t, r.error)); return; }
+    toast(t('st.ai.saved', { name: t(`st.ai.${draft}Title`) }));
+    closeSheet();
+  };
+  const options: Array<Choice<AiProviderName>> = (['deepseek', 'gemini'] as const).map((p) => ({ key: p, title: t(`st.ai.${p}Title`), body: t(`st.ai.${p}Body`), icon: 'chat' }));
+  return (
+    <Sheet title={t('st.aiProvider')} back footer={<SaveButton label={t('st.saveChanges')} disabled={busy || !canSaveDraft(draft, ai.provider)} onPress={() => void save()} />}>
+      <p className="st-caption">{t('st.ai.body')}</p>
+      <Section title={t('st.ai.section')}><ChoiceList label={t('st.ai.section')} options={options} value={draft} onChange={setDraft} /></Section>
     </Sheet>
   );
 }
@@ -483,6 +513,7 @@ export default function SettingsRoutes() {
       <Route path="/settings/features" element={<FeaturesPage />} />
       <Route path="/settings/categories" element={<CategoriesPage />} />
       <Route path="/settings/csv" element={<CsvPage />} />
+      <Route path="/settings/ai" element={<AiProviderPage />} />
       <Route path="/settings/*" element={<Hub />} />
     </Routes>
   );

@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { handleAi, notePrompt, readContext, toDrafts, type AiContext } from './ai';
+import { handleAi, notePrompt, readContext, textProvider, toDrafts, type AiContext } from './ai';
 import { encodeWav } from '../src/lib/ai';
 
 const ctx: AiContext = {
@@ -115,6 +115,51 @@ describe('handleAi', () => {
     const silent = vi.fn(async () => new Response(JSON.stringify({ candidates: [{ content: { parts: [{ text: '00:00' }] } }] })));
     expect(await handleAi('transcribe', { audio: 'AAAA', mimeType: 'audio/wav' }, env, silent as unknown as typeof fetch))
       .toEqual({ status: 200, json: { text: '' } });
+  });
+});
+
+describe('textProvider', () => {
+  const both = { GEMINI_API_KEY: 'g', DEEPSEEK_API_KEY: 'd' };
+  it("puts the app owner's choice before AI_PROVIDER and the key default", () => {
+    expect(textProvider(both)).toBe('gemini');
+    expect(textProvider({ ...both, AI_PROVIDER: 'deepseek' })).toBe('deepseek');
+    expect(textProvider({ ...both, AI_PROVIDER: 'deepseek' }, 'gemini')).toBe('gemini');
+    expect(textProvider(both, 'deepseek')).toBe('deepseek');
+  });
+  it('falls back to the provider that has a key', () => {
+    expect(textProvider({ GEMINI_API_KEY: 'g' }, 'deepseek')).toBe('gemini');
+    expect(textProvider({ DEEPSEEK_API_KEY: 'd' }, 'gemini')).toBe('deepseek');
+    expect(textProvider({}, 'deepseek')).toBe('deepseek'); // nothing configured: report it for the chosen one
+  });
+});
+
+describe('voice route', () => {
+  const env = { GEMINI_API_KEY: 'g-key', DEEPSEEK_API_KEY: 'd-key' };
+  const audio = { audio: 'AAAA', mimeType: 'audio/wav', voiceLang: 'id' };
+
+  it('transcribes with Gemini, then parses with the chosen provider, in one call', async () => {
+    const f = vi.fn(async (url: RequestInfo | URL) => String(url).includes('deepseek')
+      ? new Response(JSON.stringify({ choices: [{ message: { content: JSON.stringify({ transactions: [{ type: 'expense', amount: 20000, title: 'Kopi', category: 'Coffee', wallet: '', date: '2026-12-02' }] }) } }] }))
+      : new Response(JSON.stringify({ candidates: [{ content: { parts: [{ text: 'kopi dua puluh ribu' }] } }] })));
+    const r = await handleAi('voice', body(audio), env, f as unknown as typeof fetch, { provider: 'deepseek' });
+    expect(r).toEqual({ status: 200, json: { text: 'kopi dua puluh ribu', provider: 'deepseek', drafts: [{ type: 'expense', amount: 20000, title: 'Kopi', categoryId: 'c1', walletId: undefined, date: '2026-12-02' }] } });
+    const urls = f.mock.calls.map((c) => String(c[0]));
+    expect(urls[0]).toContain('generativelanguage.googleapis.com');
+    expect(urls[1]).toContain('api.deepseek.com');
+    const sent = JSON.parse(String((f.mock.calls[0] as unknown as [string, RequestInit])[1].body));
+    expect(sent.contents[0].parts[1].text).toContain('Indonesian');
+  });
+
+  it('skips parsing when nothing was said', async () => {
+    const f = vi.fn(async () => new Response(JSON.stringify({ candidates: [{ content: { parts: [{ text: '00:00' }] } }] })));
+    expect(await handleAi('voice', body(audio), env, f as unknown as typeof fetch)).toEqual({ status: 200, json: { text: '', drafts: [] } });
+    expect(f).toHaveBeenCalledTimes(1);
+  });
+
+  it('rejects non-WAV audio before calling any provider', async () => {
+    const f = vi.fn() as unknown as typeof fetch;
+    expect((await handleAi('voice', body({ ...audio, mimeType: 'audio/webm' }), env, f)).status).toBe(400);
+    expect(f).not.toHaveBeenCalled();
   });
 });
 

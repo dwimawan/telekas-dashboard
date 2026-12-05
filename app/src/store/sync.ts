@@ -18,6 +18,7 @@ useSync.subscribe((s, prev) => {
   setRecorder(s.userId);
   useMembers.setState({ list: undefined });
   useSpaceAccess.setState({ list: undefined });
+  useAiSettings.setState({ value: undefined });
 });
 
 type ColName = Collection | 'settings';
@@ -423,3 +424,20 @@ export function spaceSharing(spaceId: string, access: SpaceAccess[] | undefined,
   return names.length ? { kind: 'shared', with: names } : { kind: 'private' };
 }
 
+
+// ---------------------------------------------------------------- app owner settings (migration 20261205300000)
+/** Which AI provider parses typed/spoken notes, and whether the signed-in user is the app owner who may change it. */
+export type AiProviderName = 'gemini' | 'deepseek';
+export interface AiSettings { provider: AiProviderName; owner: boolean }
+export const useAiSettings = create<{ value?: AiSettings }>(() => ({}));
+export async function refreshAiSettings(): Promise<Result<AiSettings>> {
+  const r = await call<AiSettings>('ai_settings');
+  useAiSettings.setState({ value: r.ok ? r.value : undefined }); // missing function (not migrated) → menu stays hidden
+  return r;
+}
+/** App owner only; the server refuses anyone else with `not_owner`. */
+export async function saveAiProvider(provider: AiProviderName): Promise<Result<AiSettings>> {
+  const r = await call<AiSettings>('set_ai_provider', { p_provider: provider });
+  if (r.ok) useAiSettings.setState({ value: r.value });
+  return r;
+}

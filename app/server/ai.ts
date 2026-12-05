@@ -1,5 +1,5 @@
 // Server-only AI endpoints for quick add: natural-language parse (spec §5.9 /ai/parse),
-// receipt photo, and speech transcription. Mounted by the Vite dev/preview server
+// receipt photo, speech transcription, and voice (transcribe + parse in one call). Mounted by the Vite dev/preview server
 // (vite.config.ts) and never bundled for the browser, so API keys stay server-side.
 // Framework-agnostic: handleAi() takes a parsed body and returns { status, json }.
 
@@ -184,25 +184,59 @@ async function deepseek(env: AiEnv, f: Fetch, system: string, text: string): Pro
   return (data as { choices?: Array<{ message?: { content?: string } }> } | null)?.choices?.[0]?.message?.content;
 }
 
+export type AiProvider = 'gemini' | 'deepseek';
+export const asProvider = (v: unknown): AiProvider | undefined => (v === 'gemini' || v === 'deepseek' ? v : undefined);
+const KEY_OF: Record<AiProvider, string> = { gemini: 'GEMINI_API_KEY', deepseek: 'DEEPSEEK_API_KEY' };
+
 // Text parsing can use either provider; photos and audio need Gemini.
-function textProvider(env: AiEnv): 'gemini' | 'deepseek' {
-  const wanted = env.AI_PROVIDER === 'deepseek' ? 'deepseek' : env.AI_PROVIDER === 'gemini' ? 'gemini' : null;
-  if (wanted) return wanted;
+// Order: the app owner's choice (Settings › AI provider), then AI_PROVIDER, then whichever key exists.
+// A choice whose key is missing on this server falls back to the other provider instead of failing.
+export function textProvider(env: AiEnv, chosen?: AiProvider): AiProvider {
+  const wanted = chosen ?? asProvider(env.AI_PROVIDER);
+  if (wanted) {
+    const other: AiProvider = wanted === 'gemini' ? 'deepseek' : 'gemini';
+    return env[KEY_OF[wanted]] || !env[KEY_OF[other]] ? wanted : other;
+  }
   return env.GEMINI_API_KEY ? 'gemini' : 'deepseek';
 }
 
+async function parseText(env: AiEnv, f: Fetch, text: string, ctx: AiContext, provider: AiProvider): Promise<AiDraft[]> {
+  const system = notePrompt(ctx);
+  const content = provider === 'gemini' ? await gemini(env, f, [{ text }], system, true) : await deepseek(env, f, system, text);
+  return toDrafts(readTransactions(content), ctx);
+}
+
+async function transcribeWav(env: AiEnv, f: Fetch, body: Record<string, unknown>, lang: AiLang): Promise<string> {
+  if (body.mimeType !== 'audio/wav') throw new AiError('bad_request', 400);
+  const data = base64Field(body, 'audio', MAX_AUDIO_B64);
+  const content = await gemini(env, f, [{ inlineData: { mimeType: 'audio/wav', data } }, { text: transcribePrompt(lang) }], null, false);
+  if (typeof content !== 'string') throw new AiError('ai_unreadable', 502);
+  const text = content.trim().slice(0, MAX_TEXT);
+  // On silence the model can echo a timestamp such as "00:00"; no letters means nothing was said.
+  return /\p{L}/u.test(text) ? text : '';
+}
+
 // ---------- routes ----------
-export async function handleAi(route: string, body: unknown, env: AiEnv, f: Fetch = fetch): Promise<AiResult> {
+export interface AiOptions { provider?: AiProvider }
+export async function handleAi(route: string, body: unknown, env: AiEnv, f: Fetch = fetch, opts: AiOptions = {}): Promise<AiResult> {
   try {
     if (!isObj(body)) throw new AiError('bad_request', 400);
     if (route === 'parse') {
       const text = typeof body.text === 'string' ? body.text.trim() : '';
       if (!text || text.length > MAX_TEXT) throw new AiError('bad_request', 400);
       const ctx = readContext(body);
-      const provider = textProvider(env);
-      const system = notePrompt(ctx);
-      const content = provider === 'gemini' ? await gemini(env, f, [{ text }], system, true) : await deepseek(env, f, system, text);
-      return { status: 200, json: { drafts: toDrafts(readTransactions(content), ctx), provider } };
+      const provider = textProvider(env, opts.provider);
+      return { status: 200, json: { drafts: await parseText(env, f, text, ctx, provider), provider } };
+    }
+    // Speech in one request: transcribe (Gemini), then parse the transcript with the text provider.
+    // Saves the phone a second upload and a second sign-in check compared with transcribe + parse.
+    if (route === 'voice') {
+      const voiceLang: AiLang = body.voiceLang === 'id' ? 'id' : body.voiceLang === 'en' ? 'en' : body.lang === 'id' ? 'id' : 'en';
+      const text = await transcribeWav(env, f, body, voiceLang);
+      if (!text) return { status: 200, json: { text: '', drafts: [] } };
+      const ctx = readContext(body);
+      const provider = textProvider(env, opts.provider);
+      return { status: 200, json: { text, drafts: await parseText(env, f, text, ctx, provider), provider } };
     }
     if (route === 'receipt') {
       const mimeType = typeof body.mimeType === 'string' && IMAGE_TYPES.includes(body.mimeType) ? body.mimeType : null;
@@ -212,15 +246,9 @@ export async function handleAi(route: string, body: unknown, env: AiEnv, f: Fetc
       const content = await gemini(env, f, [{ inlineData: { mimeType, data } }, { text: 'Read this receipt.' }], receiptPrompt(ctx), true);
       return { status: 200, json: { drafts: toDrafts(readTransactions(content), ctx), provider: 'gemini' } };
     }
+    // Kept for clients cached before the voice route existed.
     if (route === 'transcribe') {
-      if (body.mimeType !== 'audio/wav') throw new AiError('bad_request', 400);
-      const data = base64Field(body, 'audio', MAX_AUDIO_B64);
-      const lang: AiLang = body.lang === 'id' ? 'id' : 'en';
-      const content = await gemini(env, f, [{ inlineData: { mimeType: 'audio/wav', data } }, { text: transcribePrompt(lang) }], null, false);
-      if (typeof content !== 'string') throw new AiError('ai_unreadable', 502);
-      const text = content.trim().slice(0, MAX_TEXT);
-      // On silence the model can echo a timestamp such as "00:00"; no letters means nothing was said.
-      return { status: 200, json: { text: /\p{L}/u.test(text) ? text : '' } };
+      return { status: 200, json: { text: await transcribeWav(env, f, body, body.lang === 'id' ? 'id' : 'en') } };
     }
     throw new AiError('not_found', 404);
   } catch (e) {
