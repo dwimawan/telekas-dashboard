@@ -85,7 +85,10 @@ button:disabled { opacity: .45; cursor: default; }
 main { flex: 1; max-width: 760px; margin: 0 auto; position: relative; width: 100%;
   padding: calc(16px + env(safe-area-inset-top)) 16px calc(104px + env(safe-area-inset-bottom)); }
 /* Installed on iOS the page runs under the status bar (viewport-fit=cover): keep scrolled content from showing behind the clock. */
-body::before { content: ''; position: fixed; top: 0; left: 0; right: 0; height: env(safe-area-inset-top); background: var(--bg); z-index: 20; }
+/* The status text is white (black-translucent), so the strip stays dark; on Overview it takes the sky's top colour. */
+body::before { content: ''; position: fixed; top: 0; left: 0; right: 0; height: env(safe-area-inset-top); background: var(--sky-top, var(--status-idle, #0b1a3a)); z-index: 20; }
+:root[data-theme='dark'] { --status-idle: var(--bg); }
+@media (prefers-color-scheme: dark) { :root:not([data-theme='light']) { --status-idle: var(--bg); } }
 /* Phone header: active space + round actions, all 44px high. */
 .topbar { position: relative; z-index: 15; display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 14px; }
 .topbar > .side-pop-anchor { min-width: 0; }
@@ -94,8 +97,8 @@ body::before { content: ''; position: fixed; top: 0; left: 0; right: 0; height: 
 .topbar .side-menu { right: auto; top: calc(100% + 6px); width: min(280px, calc(100vw - 48px)); color: var(--text); }
 .topbar-actions { display: flex; gap: 8px; margin-left: auto; flex: none; }
 .topbar-btn { display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border-radius: 50%; background: var(--card); }
-/* On Overview the bar lies over the night-sky banner (16px inside its edges) with glass controls. */
-.topbar.on-hero { position: absolute; left: 32px; right: 32px; top: calc(32px + env(safe-area-inset-top)); margin: 0; color: #fbfbfb; }
+/* On Overview the bar lies over the sky banner with glass controls. */
+.topbar.on-hero { position: absolute; left: 16px; right: 16px; top: calc(16px + env(safe-area-inset-top)); margin: 0; color: #fbfbfb; }
 .topbar.on-hero .side-switcher, .topbar.on-hero .topbar-btn { background: rgba(14, 18, 36, .42); border: .8px solid rgba(255, 255, 255, .16); -webkit-backdrop-filter: blur(18px) saturate(1.7); backdrop-filter: blur(18px) saturate(1.7); }
 .topbar.on-hero .side-switcher .side-space-emoji { background: rgba(255, 255, 255, .14); }
 .topbar.on-hero .side-switcher > .ico { color: inherit; }
@@ -624,7 +627,15 @@ button.lc-row { width: 100%; background: none; border: 0; border-radius: 0; font
 .ov-head-actions { display: flex; gap: 8px; }
 .ov-head-actions .soft-btn .ico { width: 20px; height: 20px; }
 /* Phone: the top bar replaces the title row, and the banner makes room for it. */
-@media (max-width: 899px) { .ov-head { display: none; } .ov .ov-hero-body { padding: 80px 20px 20px; } .ov .ov-greet { font-size: 28px; line-height: 34px; } }
+@media (max-width: 899px) {
+  main:has(> .ov) { max-width: none; }
+  .ov-head { display: none; }
+  /* Full-bleed banner: edge to edge and up under the status bar; the content below slides over its foot as a sheet. */
+  .ov .ov-hero { margin: calc(-16px - env(safe-area-inset-top)) -16px 0; border-radius: 0; }
+  .ov .ov-hero-body { padding: calc(env(safe-area-inset-top) + 80px) 20px 52px; }
+  .ov .ov-greet { font-size: 28px; line-height: 34px; }
+  .ov .ov-grid { position: relative; margin: -28px -16px 0; padding: 28px 16px 0; border-radius: 28px 28px 0 0; background: var(--bg); }
+}
 
 /* Banner: base #0b2047 under an original night-sky drawing; text and glass controls sit on top in white. */
 .ov-hero { position: relative; overflow: hidden; border-radius: 28px; background: #0b2047; color: #fbfbfb; isolation: isolate; }

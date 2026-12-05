@@ -1,5 +1,5 @@
 // Overview (§7.1). Layout and style follow oyenza.app's desktop Overview as read from computed styles (DESIGN.md §12):
-// page header with Receipt / Voice, a night-sky greeting banner with today's total and a note box, then a main column
+// page header with Receipt / Voice, a time-of-day sky greeting banner with today's total and a note box, then a main column
 // (period spend, the picked chart from HomeGlance, budget line, Recent) beside a right rail (Today, Your features, Where it went, Next up).
 import { useEffect, useMemo, useState, type FormEvent, type ReactNode } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
@@ -15,6 +15,8 @@ import { CatMark, Icon, type IconName } from '../components/icons';
 import { openAdd, openQuickAdd } from './QuickAdd';
 import GlanceChart, { PaceChart, asGlance } from './HomeGlance';
 import { useSettingsNav } from '../components/sheet';
+import Sky from '../components/sky';
+import { SKY_TOP, skyPeriod } from '../lib/sky';
 
 function useHour() {
   const [h, setH] = useState(new Date().getHours());
@@ -27,32 +29,16 @@ function useHour() {
   return h;
 }
 
-// Original skyline drawing for the banner (no third-party art): gradient sky, stars, moon, lit towers.
-const TOWERS: Array<[number, number, number]> = [[640, 70, 120], [720, 46, 160], [776, 60, 104], [846, 38, 188], [896, 72, 132], [978, 54, 176], [1042, 40, 112], [1092, 64, 150], [1166, 50, 124], [1226, 74, 168], [1310, 44, 96]];
-const STARS = Array.from({ length: 38 }, (_, i) => [(i * 211) % 1400, 14 + ((i * 97) % 150), i % 5 === 0 ? 1.4 : 0.8] as const);
-function NightSky() {
-  return (
-    <svg className="ov-sky" viewBox="0 0 1400 420" preserveAspectRatio="xMaxYMax slice" aria-hidden="true">
-      <defs>
-        <linearGradient id="ov-sky-g" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor="#0b1a3a" /><stop offset=".55" stopColor="#1a3566" /><stop offset="1" stopColor="#35598f" />
-        </linearGradient>
-        <linearGradient id="ov-haze" x1="0" y1="0" x2="1" y2="0">
-          <stop offset="0" stopColor="#0b1a3a" stopOpacity=".85" /><stop offset=".45" stopColor="#0b1a3a" stopOpacity=".25" /><stop offset="1" stopColor="#0b1a3a" stopOpacity="0" />
-        </linearGradient>
-      </defs>
-      <rect width="1400" height="420" fill="url(#ov-sky-g)" />
-      {STARS.map(([x, y, r], i) => <circle key={i} cx={x} cy={y} r={r} fill="#fff" opacity={0.35 + (i % 3) * 0.2} />)}
-      <circle cx="1180" cy="70" r="22" fill="#f3ead2" opacity=".9" /><circle cx="1190" cy="64" r="20" fill="#1a3566" />
-      <g fill="#14264a">{TOWERS.map(([x, w, h], i) => <rect key={i} x={x} y={420 - h} width={w} height={h} rx="3" />)}</g>
-      <g fill="#f6c96a">
-        {TOWERS.flatMap(([x, w, h], i) => Array.from({ length: Math.floor(h / 22) }, (_, r) => Array.from({ length: Math.floor(w / 16) }, (_, c) =>
-          (r * 7 + c * 3 + i) % 4 === 0 ? <rect key={`${i}-${r}-${c}`} x={x + 6 + c * 16} y={420 - h + 10 + r * 22} width="6" height="8" rx="1" opacity=".8" /> : null)))}
-      </g>
-      <path d="M560 420c40-30 70-34 110-22s70 4 110-8 90-8 140 6 110 6 160-6 120-2 170 10 80 6 150-6v48H560z" fill="#0e1c38" />
-      <rect width="1400" height="420" fill="url(#ov-haze)" />
-    </svg>
-  );
+// While Overview is on screen the phone status bar (and the browser's theme colour) takes the top colour of the sky.
+function useSkyChrome(color: string) {
+  useEffect(() => {
+    const root = document.documentElement;
+    const metas = Array.from(document.querySelectorAll<HTMLMetaElement>('meta[name="theme-color"]'));
+    const before = metas.map((m) => m.content);
+    root.style.setProperty('--sky-top', color);
+    metas.forEach((m) => { m.content = color; });
+    return () => { root.style.removeProperty('--sky-top'); metas.forEach((m, i) => { m.content = before[i]; }); };
+  }, [color]);
 }
 
 // Small orange paw for the note box (original drawing; the emoji renders grey on some platforms).
@@ -94,6 +80,8 @@ export default function Home() {
   const glance = asGlance(useStore((s) => s.settings.glanceView));
   const look = useCategoryLook();
   const hour = useHour();
+  const sky = skyPeriod(hour);
+  useSkyChrome(SKY_TOP[sky]);
   const [note, setNote] = useState('');
   const greet = hour >= 5 && hour < 11 ? t('greet.morning') : hour < 15 && hour >= 11 ? t('greet.afternoon') : hour >= 15 && hour < 22 ? t('greet.evening') : t('greet.night');
   // oyenza: "Good evening, Name." — no extra full stop after a greeting that is already a question ("Still up?").
@@ -171,8 +159,8 @@ export default function Home() {
         </div>
       </header>
 
-      <section className="ov-hero">
-        <NightSky />
+      <section className="ov-hero" style={{ background: SKY_TOP[sky] }}>
+        <Sky period={sky} />
         <div className="ov-hero-body">
           <h2 className="ov-greet">{greetLine}</h2>
           <p className="ov-hero-date">
