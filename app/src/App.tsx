@@ -3,7 +3,7 @@ import { Link, NavLink, Route, Routes, useLocation } from 'react-router-dom';
 import { translate, useT } from './lib/i18n';
 import { useStore } from './store/store';
 import { initSync, resolvePlan, useSync } from './store/sync';
-import Sidebar from './components/Sidebar';
+import Sidebar, { SpaceSwitcher } from './components/Sidebar';
 import { Modal, Toasts, useActive } from './components/ui';
 import { Dialogs } from './components/pickers';
 import Home from './screens/Home';
@@ -17,7 +17,7 @@ import SettingsRoutes from './screens/Settings';
 import { useSettingsNav, type SettingsNavState } from './components/sheet';
 import { appearanceOf, isSettingsPath } from './lib/settingsModel';
 import { JoinRoute } from './screens/Household';
-import QuickAdd, { openAdd } from './screens/QuickAdd';
+import QuickAdd, { openAdd, openQuickAdd } from './screens/QuickAdd';
 import { Icon, type IconName } from './components/icons';
 
 interface NavItem { to: string; label: string; icon: IconName }
@@ -57,7 +57,8 @@ function PlanDialog() {
 function Nav() {
   const { t } = useT();
   const a = useActive();
-  const walletsLabel = a.mode === 'expense' ? t('tab.spending') : t('tab.wallets');
+  // Short label: five equal tab columns keep the add button centred on narrow phones.
+  const walletsLabel = a.mode === 'expense' ? t('tab.sources') : t('tab.wallets');
   const tabs: NavItem[] = [
     { to: '/', label: t('tab.home'), icon: 'home' }, { to: '/history', label: t('tab.history'), icon: 'list' },
     { to: '/reports', label: t('tab.reports'), icon: 'chart' }, { to: '/wallets', label: walletsLabel, icon: 'wallet' },
@@ -75,6 +76,26 @@ function Nav() {
   );
 }
 
+// Phone header: the active space on the left, equal round actions on the right. On Overview it sits on the banner.
+function TopBar({ onHero }: { onHero: boolean }) {
+  const { t } = useT();
+  const { push } = useSettingsNav();
+  return (
+    <div className={`topbar ${onHero ? 'on-hero' : ''}`}>
+      <SpaceSwitcher />
+      <div className="topbar-actions">
+        {onHero && (
+          <>
+            <button type="button" className="topbar-btn" onClick={() => openQuickAdd({ kind: 'receipt' })} aria-label={t('home.receipt')}><Icon name="receipt" /></button>
+            <button type="button" className="topbar-btn" onClick={() => openQuickAdd({ kind: 'voice' })} aria-label={t('home.voice')}><Icon name="mic" /></button>
+          </>
+        )}
+        <button type="button" className="topbar-btn" onClick={() => push('/settings')} aria-label={t('nav.settings')}><Icon name="gear" /></button>
+      </div>
+    </div>
+  );
+}
+
 export default function App() {
   const runRecurring = useStore((s) => s.runRecurring);
   const loc = useLocation();
@@ -88,7 +109,6 @@ export default function App() {
   // Settings sheets sit on top of the page they were opened from (state.bg); a direct link has nothing underneath.
   const inSettings = isSettingsPath(loc.pathname);
   const bg = inSettings ? (loc.state as SettingsNavState | null)?.bg : (loc.state as TxBgState | null)?.bg;
-  const { push } = useSettingsNav();
   // ST-7: Dark mode applies at once; 'system' leaves the OS preference in charge.
   const appearance = useStore((s) => appearanceOf(s.settings));
   useEffect(() => {
@@ -99,7 +119,8 @@ export default function App() {
     <div className="app">
       <Nav />
       <main>
-        {!inSettings && <button type="button" className="gear" onClick={() => push('/settings')} aria-label="settings">⚙️</button>}
+        {/* Also shown under a settings sheet when the sheet was opened over a page, so the page behind does not jump. */}
+        {(!inSettings || bg) && <TopBar onHero={(bg ?? loc).pathname === '/'} />}
         <Oops>
           <Routes location={bg ?? loc}>
             <Route path="/" element={<Home />} />

@@ -43,9 +43,10 @@ function useDismiss(open: boolean, ref: RefObject<HTMLElement>, close: () => voi
     if (!open) return;
     const onDown = (e: MouseEvent) => { if (ref.current && !ref.current.contains(e.target as Node)) close(); };
     const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') close(); };
-    document.addEventListener('mousedown', onDown);
+    // pointerdown, not mousedown: iOS Safari sends no mouse events for taps on non-clickable areas.
+    document.addEventListener('pointerdown', onDown);
     document.addEventListener('keydown', onKey);
-    return () => { document.removeEventListener('mousedown', onDown); document.removeEventListener('keydown', onKey); };
+    return () => { document.removeEventListener('pointerdown', onDown); document.removeEventListener('keydown', onKey); };
   }, [open, ref, close]);
 }
 
@@ -111,7 +112,7 @@ function Brand() {
   );
 }
 
-function SpaceSwitcher() {
+export function SpaceSwitcher() {
   const { t } = useT();
   const s = useStore();
   const space = useActive().space;

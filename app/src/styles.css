@@ -86,11 +86,23 @@ main { flex: 1; max-width: 760px; margin: 0 auto; position: relative; width: 100
   padding: calc(16px + env(safe-area-inset-top)) 16px calc(104px + env(safe-area-inset-bottom)); }
 /* Installed on iOS the page runs under the status bar (viewport-fit=cover): keep scrolled content from showing behind the clock. */
 body::before { content: ''; position: fixed; top: 0; left: 0; right: 0; height: env(safe-area-inset-top); background: var(--bg); z-index: 20; }
-.gear { position: absolute; right: 16px; top: calc(14px + env(safe-area-inset-top)); font-size: 20px; }
+/* Phone header: active space + round actions, all 44px high. */
+.topbar { position: relative; z-index: 15; display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 14px; }
+.topbar > .side-pop-anchor { min-width: 0; }
+.topbar .side-switcher { width: auto; max-width: 100%; height: 44px; margin: 0; padding: 5px 12px 5px 5px; gap: 8px; border-radius: 999px; }
+.topbar .side-switcher-text small { display: none; }
+.topbar .side-menu { right: auto; top: calc(100% + 6px); width: min(280px, calc(100vw - 48px)); color: var(--text); }
+.topbar-actions { display: flex; gap: 8px; margin-left: auto; flex: none; }
+.topbar-btn { display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border-radius: 50%; background: var(--card); }
+/* On Overview the bar lies over the night-sky banner (16px inside its edges) with glass controls. */
+.topbar.on-hero { position: absolute; left: 32px; right: 32px; top: calc(32px + env(safe-area-inset-top)); margin: 0; color: #fbfbfb; }
+.topbar.on-hero .side-switcher, .topbar.on-hero .topbar-btn { background: rgba(14, 18, 36, .42); border: .8px solid rgba(255, 255, 255, .16); -webkit-backdrop-filter: blur(18px) saturate(1.7); backdrop-filter: blur(18px) saturate(1.7); }
+.topbar.on-hero .side-switcher .side-space-emoji { background: rgba(255, 255, 255, .14); }
+.topbar.on-hero .side-switcher > .ico { color: inherit; }
 .screen h2 { margin: 6px 0 14px; font-size: 24px; }
 .ico { width: 20px; height: 20px; flex: none; }
 .sidenav { display: none; }
-.tabbar { position: fixed; bottom: 0; left: 0; right: 0; display: flex; justify-content: space-around; align-items: center; background: var(--bg); border-top: 1px solid var(--line);
+.tabbar { position: fixed; bottom: 0; left: 0; right: 0; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); justify-items: center; align-items: center; background: var(--bg); border-top: 1px solid var(--line);
   padding: 6px 4px calc(6px + env(safe-area-inset-bottom)); z-index: 10; }
 .tabbar a { display: flex; flex-direction: column; align-items: center; gap: 3px; font-size: 11px; font-weight: 600; color: var(--muted); min-width: 60px; }
 .tabbar a .ico { width: 22px; height: 22px; }
@@ -99,7 +111,7 @@ body::before { content: ''; position: fixed; top: 0; left: 0; right: 0; height: 
   border-radius: 50%; margin-top: -24px; min-width: 0; box-shadow: 0 0 0 6px var(--bg); }
 .tabbar .fab .ico { width: 26px; height: 26px; stroke-width: 2.2; }
 @media (min-width: 900px) {
-  .tabbar, .gear { display: none; }
+  .tabbar, .topbar { display: none; }
   /* Desktop sidebar (CLONE_SPEC NAV-2, NAV-4…NAV-9): 260 wide, pinned header/footer, scrolling middle. */
   .sidenav { display: flex; flex-direction: column; width: 260px; flex: none; padding: calc(20px + env(safe-area-inset-top)) 14px calc(14px + env(safe-area-inset-bottom)); position: sticky; top: 0; height: 100vh; background: var(--bg); z-index: 20; }
   main { max-width: none; margin: 0; padding: calc(32px + env(safe-area-inset-top)) 40px calc(40px + env(safe-area-inset-bottom)); }
@@ -611,6 +623,8 @@ button.lc-row { width: 100%; background: none; border: 0; border-radius: 0; font
 .ov-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 0 0 32px; }
 .ov-head-actions { display: flex; gap: 8px; }
 .ov-head-actions .soft-btn .ico { width: 20px; height: 20px; }
+/* Phone: the top bar replaces the title row, and the banner makes room for it. */
+@media (max-width: 899px) { .ov-head { display: none; } .ov .ov-hero-body { padding: 80px 20px 20px; } .ov .ov-greet { font-size: 28px; line-height: 34px; } }
 
 /* Banner: base #0b2047 under an original night-sky drawing; text and glass controls sit on top in white. */
 .ov-hero { position: relative; overflow: hidden; border-radius: 28px; background: #0b2047; color: #fbfbfb; isolation: isolate; }
@@ -1155,7 +1169,6 @@ button.matrix-row:hover { background: var(--soft); }
 .hh-preview { background: var(--soft); border-radius: var(--radius); padding: 14px 16px; margin-top: 10px; }
 
 /* ---- Settings sheets (§10.4, oyenza Sheet/Section/Panel/ListRow metrics) ---- */
-.gear { background: none; padding: 0; }
 .st-backdrop { position: fixed; inset: 0; z-index: 45; display: flex; align-items: center; justify-content: center; padding: 32px;
   background: rgba(0, 0, 0, .2); animation: qa-fade .26s ease-out; }
 :root[data-theme='dark'] .st-backdrop { background: rgba(0, 0, 0, .55); }
