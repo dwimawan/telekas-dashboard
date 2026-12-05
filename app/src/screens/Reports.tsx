@@ -1,7 +1,7 @@
 // Reports (§7.3) and Follow the money (§7.5).
 // Interaction model follows oyenza's Reports: Monthly / Yearly / Pick dates; the daily-trend calendar peeks a day (tap again or
-// "See the day" opens the day sheet, whose rows open the transaction detail); category rows, the flow block and the
-// category-by-month rows jump to History filtered to that category and the report's dates; Biggest expenses open the transaction.
+// "See the day" opens the day sheet, whose rows open the transaction detail); category rows and the flow block
+// jump to History filtered to that category and the report's dates; Biggest expenses open the transaction.
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useOpenTx } from './TxDetail';
@@ -264,15 +264,7 @@ export default function Reports() {
     const byCat = new Map<string, number>();
     for (const x of exp) byCat.set(x.categoryId ?? '', (byCat.get(x.categoryId ?? '') ?? 0) + x.amount);
     const cats = [...byCat.entries()].sort((x, y) => y[1] - x[1]);
-    // CategoryMonths: last 12 months x top 8 categories, levels per row (month/year views only).
-    const months12 = Array.from({ length: 12 }, (_, i) => periodForMonth(addMonths(p.mode === 'month' ? p.month : new Date(p.year, p.lastMonth, 15), i - 11), a.settings.budgetStartDay));
-    const allExp = a.transactions.filter((x) => x.type === 'expense');
-    const topCats = cats.slice(0, 8).map(([cid]) => cid);
-    const matrix = p.mode === 'range' ? [] : topCats.map((cid) => {
-      const vals = months12.map((r) => allExp.filter((x) => (x.categoryId ?? '') === cid && inRange(x.date, r)).reduce((s, x) => s + x.amount, 0));
-      return { cid, vals, levels: heatLevels(vals) };
-    });
-    return { txs, exp, tt, prevTotal: prevExp.reduce((s, x) => s + x.amount, 0), series, compare, bars, barLabels, heat: heatLevels(bars), cats, days, months12, matrix, calendar };
+    return { txs, exp, tt, prevTotal: prevExp.reduce((s, x) => s + x.amount, 0), series, compare, bars, barLabels, heat: heatLevels(bars), cats, days, calendar };
   }, [a.transactions, a.settings.budgetStartDay, p.range, p.mode, p.year, p.lastMonth, p.offset, p.month]);
 
   const cashflow = a.mode === 'cashflow';
@@ -381,19 +373,6 @@ export default function Reports() {
             </div>
           </section>
         </div>
-        {d.matrix.some((row) => row.vals.filter((v) => v > 0).length > 1) && (
-          <section className="r-section">
-            <h2 className="r-title">{t('reports.catMonths')}</h2>
-            <div className="list-card matrix">
-              <div className="matrix-row head"><span />{d.months12.map((r, i) => <span key={i}>{format(addDays(r.start, 14), 'MMMMM')}</span>)}</div>
-              {d.matrix.map((row) => (
-                <button type="button" key={row.cid} className="matrix-row tap" onClick={() => toHistory(row.cid)} aria-label={look(row.cid || undefined).name}>
-                  <span title={look(row.cid || undefined).name}>{look(row.cid || undefined).emoji}</span>
-                  {row.levels.map((lv, i) => <span key={i} className={`cell lv${lv}`} title={String(Math.round(row.vals[i]))} />)}
-                </button>))}
-            </div>
-          </section>
-        )}
       </>)}
     </div>
   );

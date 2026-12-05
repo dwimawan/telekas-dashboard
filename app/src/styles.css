@@ -299,14 +299,6 @@ body::before { content: ''; position: fixed; top: 0; left: 0; right: 0; height: 
 .slice { margin-top: 8px; padding-top: 8px; border-top: 1px dashed var(--line); }
 .heat { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; max-width: 360px; }
 .heat span, .cal-day { aspect-ratio: 1; display: grid; place-items: center; border-radius: 10px; font-size: 12px; }
-.lv0 { background: var(--soft); }
-.lv1 { background: color-mix(in srgb, var(--chart) 22%, transparent); }
-.lv2 { background: color-mix(in srgb, var(--chart) 42%, transparent); }
-.lv3 { background: color-mix(in srgb, var(--chart) 68%, transparent); color: #fff; }
-.lv4 { background: var(--chart); color: #fff; }
-.matrix { display: grid; gap: 4px; overflow-x: auto; }
-.matrix-row { display: grid; grid-template-columns: 28px repeat(12, minmax(16px, 1fr)); gap: 3px; align-items: center; font-size: 11px; text-align: center; }
-.cell { height: 18px; border-radius: 4px; }
 .cal { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; margin: 8px 0; }
 .cal-day { background: var(--soft); padding: 0; }
 .cal-day.has { background: color-mix(in srgb, var(--chart) 25%, transparent); font-weight: 700; }
@@ -592,7 +584,6 @@ button.lc-row { width: 100%; background: none; border: 0; border-radius: 0; font
 .lc-sub { font-size: 13px; color: var(--muted); line-height: 17px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .lc-count { font-size: 13px; color: var(--muted); }
 .lc-amt { font-size: 15px; font-weight: 600; white-space: nowrap; }
-.list-card.matrix { padding: 14px; }
 .sankey { max-width: 1200px; }
 .sk-head { display: flex; flex-direction: column; margin-bottom: 10px; }
 .sk-head > span { font-size: 11px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--muted); }
@@ -1081,10 +1072,8 @@ button.cal-cell:hover { outline: 1px solid var(--muted); outline-offset: -1px; }
 .peek:hover .peek-more b { text-decoration: underline; }
 @keyframes peek-in { from { opacity: 0; scale: .96; } }
 
-/* Category rows dim while another slice is selected; matrix rows open History. */
+/* Category rows dim while another slice is selected. */
 .cat-card.dim { opacity: .55; }
-button.matrix-row { width: 100%; border: 0; background: none; padding: 3px 0; font: inherit; color: inherit; cursor: pointer; border-radius: 6px; }
-button.matrix-row:hover { background: var(--soft); }
 
 /* ---- Reports: Pick dates (oyenza RangePickerSheet) ---- */
 .range-btn { display: inline-flex; align-items: center; gap: 8px; height: 44px; padding: 0 16px; border: 0; border-radius: 22px; background: var(--card); color: var(--text); font: inherit; cursor: pointer; }
