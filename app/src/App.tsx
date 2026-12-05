@@ -19,6 +19,8 @@ import { appearanceOf, isSettingsPath } from './lib/settingsModel';
 import { JoinRoute } from './screens/Household';
 import QuickAdd, { openAdd } from './screens/QuickAdd';
 import { Icon, type IconName } from './components/icons';
+import Assistant, { useOpenAssistant } from './screens/Assistant';
+import { askTarget } from './lib/agentModel';
 
 interface NavItem { to: string; label: string; icon: IconName }
 
@@ -80,10 +82,12 @@ function Nav() {
 function TopBar({ onHero }: { onHero: boolean }) {
   const { t } = useT();
   const { push } = useSettingsNav();
+  const ask = useOpenAssistant();
   return (
     <div className={`topbar ${onHero ? 'on-hero' : ''}`}>
       <SpaceSwitcher />
       <div className="topbar-actions">
+        <button type="button" className="topbar-btn" onClick={() => ask(askTarget())} aria-label={t('agent.title')}><Icon name="chat" /></button>
         <button type="button" className="topbar-btn" onClick={() => push('/settings')} aria-label={t('nav.settings')}><Icon name="gear" /></button>
       </div>
     </div>
@@ -130,12 +134,14 @@ export default function App() {
             <Route path="/wealth" element={<Wealth />} />
             <Route path="/networth" element={<Wealth />} />
             <Route path="/subscriptions" element={<Subscriptions />} />
+            <Route path="/assistant" element={<Home />} />
             <Route path="/settings/*" element={null} />
             <Route path="/join/:code" element={<JoinRoute />} />
             <Route path="*" element={<NotFound />} />
           </Routes>
           {bg && !inSettings && <Routes><Route path="/tx/:id" element={<TxDetail />} /><Route path="/day/:date" element={<DaySheet />} /></Routes>}
           {inSettings && <SettingsRoutes />}
+          {loc.pathname === '/assistant' && <Assistant />}
         </Oops>
       </main>
       <QuickAdd />

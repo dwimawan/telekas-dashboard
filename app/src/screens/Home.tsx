@@ -15,6 +15,9 @@ import { CatMark, Icon, type IconName } from '../components/icons';
 import { openAdd, openQuickAdd } from './QuickAdd';
 import GlanceChart, { PaceChart, asGlance } from './HomeGlance';
 import { useSettingsNav } from '../components/sheet';
+import { useOpenAssistant } from './Assistant';
+import { matchDests, useJumpDests } from '../components/Sidebar';
+import { ASK_MAX, FOCUS_LINGER_MS, HERO_MATCHES, askTarget } from '../lib/agentModel';
 import Sky from '../components/sky';
 import { SKY_TOP, skyPeriod } from '../lib/sky';
 
@@ -83,6 +86,9 @@ export default function Home() {
   const sky = skyPeriod(hour);
   useSkyChrome(SKY_TOP[sky]);
   const [note, setNote] = useState('');
+  const [focused, setFocused] = useState(false);
+  const openAssistant = useOpenAssistant();
+  const jumpDests = useJumpDests();
   const greet = hour >= 5 && hour < 11 ? t('greet.morning') : hour < 15 && hour >= 11 ? t('greet.afternoon') : hour >= 15 && hour < 22 ? t('greet.evening') : t('greet.night');
   // oyenza: "Good evening, Name." — no extra full stop after a greeting that is already a question ("Still up?").
   const greetLine = /[?!.]$/.test(greet) ? (name ? `${greet.slice(0, -1)}, ${name}${greet.slice(-1)}` : greet) : `${greet}${name ? `, ${name}` : ''}.`;
@@ -147,7 +153,10 @@ export default function Home() {
     { key: 'reports', to: '/reports', icon: 'chart', accent: '#ec4899', label: t('tab.reports'), value: payments(d.spendCount), caption: t('home.reportsCap') },
   ];
 
-  const ask = (e: FormEvent) => { e.preventDefault(); const v = note.trim(); if (!v) return; openQuickAdd({ kind: 'note', text: v }); setNote(''); };
+  // AO-T1: the box opens Ask Oyenza with what was typed (an empty box opens the chat itself).
+  const ask = (e: FormEvent) => { e.preventDefault(); openAssistant(askTarget(note.trim())); setNote(''); };
+  // AO-T3: while the box has focus and text, up to three matching destinations replace the prompt chips.
+  const matches = focused && note.trim() ? matchDests(jumpDests, note).slice(0, HERO_MATCHES) : [];
 
   return (
     <div className="screen ov">
@@ -174,14 +183,21 @@ export default function Home() {
           <form className="ov-ask" onSubmit={ask}>
             <span className="ov-ask-mascot"><CatMark /></span>
             <Paw />
-            <input value={note} onChange={(e) => setNote(e.target.value)} placeholder={t('home.askPh')} aria-label={t('home.askPh')} maxLength={1000} />
-            <button type="submit" className="ov-ask-send" aria-label={t('home.askSend')} disabled={!note.trim()}><Icon name="arrowUp" /></button>
+            <input value={note} onChange={(e) => setNote(e.target.value)} placeholder={t('home.oyenAsk')} aria-label={t('home.oyenAsk')} maxLength={ASK_MAX}
+              onFocus={() => setFocused(true)} onBlur={() => setTimeout(() => setFocused(false), FOCUS_LINGER_MS)} />
+            <button type="submit" className="ov-ask-send" aria-label={t('home.oyenSend')}><Icon name="arrowUp" /></button>
           </form>
-          <div className="ov-chips">
-            <Link className="ov-chip" to="/reports"><Icon name="trend" />{t('home.chip.week')}</Link>
-            <Link className="ov-chip" to={flowOn ? '/flow' : '/reports'}><Icon name="pie" />{t('home.chip.where')}</Link>
-            {subsOn && <Link className="ov-chip" to="/subscriptions"><Icon name="repeat" />{t('home.chip.subs')}</Link>}
-          </div>
+          {matches.length ? (
+            <div className="ov-chips">
+              {matches.map((d) => <button key={d.key} type="button" className="ov-chip" onClick={() => { setNote(''); d.run(); }}><Icon name={d.icon} />{d.label}</button>)}
+            </div>
+          ) : (
+            <div className="ov-chips">
+              <button type="button" className="ov-chip" onClick={() => openAssistant(askTarget(t('home.p.week')))}><Icon name="trend" />{t('home.chip.week')}</button>
+              <button type="button" className="ov-chip" onClick={() => openAssistant(askTarget(t('home.p.where')))}><Icon name="pie" />{t('home.chip.where')}</button>
+              <button type="button" className="ov-chip" onClick={() => openAssistant(askTarget(t('home.p.subs')))}><Icon name="repeat" />{t('home.chip.subs')}</button>
+            </div>
+          )}
         </div>
       </section>
 

@@ -17,6 +17,8 @@ export class AiFailure extends Error {
 // The deployed AI endpoints require a signed-in user; main.tsx supplies the token.
 let accessToken: () => Promise<string | undefined> = async () => undefined;
 export function setAiToken(source: typeof accessToken) { accessToken = source; }
+/** The same token for Ask Oyenza (lib/agent.ts). */
+export const aiToken = () => accessToken();
 
 async function call<T>(route: string, body: unknown): Promise<T> {
   let res: Response;

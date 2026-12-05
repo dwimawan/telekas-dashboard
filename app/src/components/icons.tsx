@@ -3,9 +3,17 @@ import type { ReactNode } from 'react';
 
 export type IconName = 'home' | 'list' | 'chart' | 'wallet' | 'pie' | 'flow' | 'repeat' | 'sliders' | 'plus' | 'gauge' | 'receipt' | 'mic' | 'eye' | 'eyeOff' | 'arrowUp' | 'trend' | 'chev'
   | 'bell' | 'chat' | 'chevExpand' | 'check' | 'plusCircle' | 'people' | 'apps' | 'search'
-  | 'chevLeft' | 'close' | 'palette' | 'cash' | 'calendar' | 'doc' | 'moon' | 'sun' | 'desktop' | 'language' | 'globe' | 'gear' | 'user' | 'swap' | 'trendDown' | 'lock';
+  | 'chevLeft' | 'close' | 'palette' | 'cash' | 'calendar' | 'doc' | 'moon' | 'sun' | 'desktop' | 'language' | 'globe' | 'gear' | 'user' | 'swap' | 'trendDown' | 'lock'
+  | 'compose' | 'pencil' | 'map' | 'cloudOff' | 'flash' | 'chevDown' | 'paw';
 
 const PATHS: Record<IconName, ReactNode> = {
+  compose: <><path d="M12 4.5H6.5a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2V12" /><path d="M17.5 3.5l3 3-8 8H9.5v-3z" /></>,
+  pencil: <><path d="M15.5 4.5l4 4L8.5 19.5H4.5v-4z" /><path d="M13 7l4 4" /></>,
+  map: <><path d="M9 4.5l-5 2v13l5-2 6 2 5-2v-13l-5 2z" /><path d="M9 4.5v13M15 6.5v13" /></>,
+  cloudOff: <><path d="M4 4l16 16" /><path d="M8.5 7.6A5.5 5.5 0 0 1 17 11a3.75 3.75 0 0 1 2.4 5.9M15.5 18.5H7a4 4 0 0 1-1.2-7.8" /></>,
+  flash: <path d="M13 3.5L5.5 13.5h5.5l-1 7 7.5-10h-5.5z" />,
+  chevDown: <path d="M6 9l6 6 6-6" />,
+  paw: <><circle cx="7" cy="10" r="1.8" /><circle cx="10.5" cy="6.5" r="1.8" /><circle cx="14.5" cy="6.5" r="1.8" /><circle cx="18" cy="10" r="1.8" /><path d="M12.5 11.5c-2.6 0-5 3.2-5 5.3 0 1.6 1.3 2.2 2.5 2.2 1 0 1.6-.5 2.5-.5s1.5.5 2.5.5c1.2 0 2.5-.6 2.5-2.2 0-2.1-2.4-5.3-5-5.3z" /></>,
   home: <><rect x="3.5" y="3.5" width="7" height="7" rx="1.8" /><rect x="13.5" y="3.5" width="7" height="7" rx="1.8" /><rect x="3.5" y="13.5" width="7" height="7" rx="1.8" /><rect x="13.5" y="13.5" width="7" height="7" rx="1.8" /></>,
   list: <><path d="M9 6h11M9 12h11M9 18h11" /><path d="M4.5 6h.01M4.5 12h.01M4.5 18h.01" strokeWidth="2.6" /></>,
   chart: <path d="M4 20h16M7 16.5v-5M12 16.5V6.5M17 16.5v-8" />,

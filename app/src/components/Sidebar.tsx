@@ -12,6 +12,8 @@ import { useSettingsNav } from './sheet';
 import { useActive } from './ui';
 import { askText } from './pickers';
 import { CatMark, Icon, type IconName } from './icons';
+import { useOpenAssistant } from '../screens/Assistant';
+import { askTarget, launcherOrder } from '../lib/agentModel';
 
 /** Feature doors in registry order (NAV-5). The sidebar lists the enabled ones. */
 export const FEATURE_NAV: Array<{ id: 'arus' | 'kekayaan' | 'langganan'; to: string; icon: IconName; label: 'nav.flow' | 'tab.wealth' | 'nav.subs' }> = [
@@ -154,17 +156,44 @@ export function SpaceSwitcher() {
   );
 }
 
-interface Dest { key: string; label: string; sub?: string; icon: IconName; run: () => void }
+export interface Dest { key: string; label: string; sub?: string; icon: IconName; run: () => void }
+/** Launcher destinations matching a typed query (also the home ask box's focus matches, AO-T3). */
+export const matchDests = (dests: Dest[], query: string) => dests.filter((d) => d.label.toLowerCase().includes(query.trim().toLowerCase()));
+
+/** Jump destinations: money pages, enabled features, add, settings (NAV-7). */
+export function useJumpDests(): Dest[] {
+  const { t } = useT();
+  const a = useActive();
+  const nav = useNavigate();
+  const settingsNav = useSettingsNav();
+  const walletsLabel = a.mode === 'expense' ? t('tab.spending') : t('tab.wallets');
+  const money: Array<{ to: string; icon: IconName; label: string }> = [
+    { to: '/', icon: 'home', label: t('side.overview') }, { to: '/history', icon: 'list', label: t('side.transactions') },
+    { to: '/reports', icon: 'chart', label: t('tab.reports') }, { to: '/wallets', icon: 'wallet', label: walletsLabel },
+  ];
+  const features = FEATURE_NAV.filter((f) => isOn(a.space, f.id));
+  return [
+    ...money.map((m) => ({ key: m.to, label: m.label, icon: m.icon, run: () => nav(m.to) })),
+    ...features.map((f) => ({ key: f.to, label: t(f.label), icon: f.icon, run: () => nav(f.to) })),
+    { key: 'add', label: t('nav.addTx'), icon: 'plus', run: () => openAdd() },
+    { key: '/settings', label: t('nav.settings'), icon: 'sliders', run: () => settingsNav.push('/settings') },
+  ];
+}
+
 function Launcher({ dests, onClose }: { dests: Dest[]; onClose: () => void }) {
   const { t } = useT();
+  const ask = useOpenAssistant();
   const [q, setQ] = useState('');
   const [sel, setSel] = useState(0);
   const query = q.trim();
   const list = useMemo<Dest[]>(() => {
-    const hits = dests.filter((d) => d.label.toLowerCase().includes(query.toLowerCase()));
+    const hits = matchDests(dests, query);
     // Anything typed can also be logged as a transaction note (the AI parses it in Quick add).
-    return query ? [...hits, { key: 'note', label: t('side.jumpNote', { q: query }), icon: 'plus', run: () => openQuickAdd({ kind: 'note', text: query }) }] : hits;
-  }, [dests, query, t]);
+    const note: Dest[] = query ? [{ key: 'note', label: t('side.jumpNote', { q: query }), icon: 'plus', run: () => openQuickAdd({ kind: 'note', text: query }) }] : [];
+    // AO-T4: "Ask Oyen" comes first while nothing is typed and last once there is a query.
+    const askRow: Dest = { key: 'ask', label: query ? t('launcher.ask', { q: query }) : t('launcher.askEmpty'), icon: 'chat', run: () => ask(askTarget(query)) };
+    return launcherOrder([...hits, ...note], query, askRow);
+  }, [dests, query, t, ask]);
   useEffect(() => setSel(0), [query]);
   const go = (d: Dest | undefined) => { if (!d) return; onClose(); d.run(); };
   const onKey = (e: ReactKeyboardEvent) => {
@@ -261,8 +290,6 @@ function Account() {
 export default function Sidebar() {
   const { t } = useT();
   const a = useActive();
-  const nav = useNavigate();
-  const settingsNav = useSettingsNav();
   const loc = useLocation();
   const [launcher, setLauncher] = useState(false);
   // ⌘K / Ctrl K toggles the launcher from anywhere (NAV-7).
@@ -279,12 +306,7 @@ export default function Sidebar() {
     { to: '/reports', icon: 'chart', label: t('tab.reports') }, { to: '/wallets', icon: 'wallet', label: walletsLabel },
   ];
   const features = FEATURE_NAV.filter((f) => isOn(a.space, f.id));
-  const dests: Dest[] = [
-    ...money.map((m) => ({ key: m.to, label: m.label, icon: m.icon, run: () => nav(m.to) })),
-    ...features.map((f) => ({ key: f.to, label: t(f.label), icon: f.icon, run: () => nav(f.to) })),
-    { key: 'add', label: t('nav.addTx'), icon: 'plus', run: () => openAdd() },
-    { key: '/settings', label: t('nav.settings'), icon: 'sliders', run: () => settingsNav.push('/settings') },
-  ];
+  const dests = useJumpDests();
   return (
     <nav className="sidenav" aria-label="main">
       <div className="side-pinned">

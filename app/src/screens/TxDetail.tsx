@@ -8,6 +8,10 @@ import { useStore } from '../store/store';
 import { recorderName, useMembers } from '../store/sync';
 import { WalletLogo, toast, useActive, useCategoryLook } from '../components/ui';
 import { openQuickAdd } from './QuickAdd';
+import { format } from 'date-fns';
+import { id as idLocale } from 'date-fns/locale';
+import { useOpenAssistant } from './Assistant';
+import { askLeadDate, prefillTarget } from '../lib/agentModel';
 import { OptionPicker, type PickerSpec } from '../components/pickers';
 
 /** Router state carried by /tx/:id when opened over another page (oyenza keeps that page behind the sheet). */
@@ -25,6 +29,7 @@ const PEN = 'M4 20h4L19 9l-4-4L4 16zM14 6l4 4';
 const AGAIN = 'M20 12a8 8 0 1 1-2.3-5.7M20 4v5h-5';
 const NOTE = 'M7 3h7l5 5v13H7zM14 3v5h5M10 13h6M10 17h4';
 const PLUS = 'M12 5v14M5 12h14';
+const ASK = 'M5 5h14v10H9l-4 4zM9 9h6M9 12h4';
 const TRASH = 'M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6';
 
 export default function TxDetail() {
@@ -43,6 +48,7 @@ export default function TxDetail() {
   const bg = (route.state as TxBgState | null)?.bg;
   // Opened over a page: go back to it. Direct visit (/tx/:id typed or reloaded without state): fall back to History.
   const close = () => (bg ? nav(-1) : nav('/history'));
+  const openAssistant = useOpenAssistant();
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -173,6 +179,13 @@ export default function TxDetail() {
             {!tx.note && <Ico d={PLUS} />}
           </button>
         )}
+        {/* AO-T6: the composer starts with a lead naming this transaction; nothing is sent until the user writes. */}
+        <button className="td-card td-ask" onClick={() => openAssistant(prefillTarget(t('td.askLead', {
+          title: tx.title || cat.name, amount: formatMoney(Math.abs(tx.amount), a.currency, lang), date: format(d, askLeadDate(d), { locale: lang === 'id' ? idLocale : undefined }),
+        })))}>
+          <Ico d={ASK} />
+          <span className="td-note-text"><span>{t('td.ask')}</span><small>{t('td.askSub')}</small></span>
+        </button>
         <button className="td-card td-delete" onClick={remove}><Ico d={TRASH} />{t('td.delete')}</button>
       </>
     );

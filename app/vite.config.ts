@@ -2,6 +2,7 @@ import { defineConfig, loadEnv, type Connect, type Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
 import { handleAi, type AiEnv } from './server/ai';
 import { aiSettings } from './server/vercel';
+import { handleAgentRequest } from './server/agent';
 
 const MAX_BODY = 12 * 1024 * 1024;
 
@@ -50,10 +51,47 @@ function aiApi(env: AiEnv): Plugin {
   };
 }
 
+// Mounts Ask Oyenza (GET /api/agent/status, POST /api/agent/turn as SSE) on the dev and preview servers.
+// Same-origin only; sign-in is optional locally, as for /api/ai.
+function agentApi(env: AiEnv): Plugin {
+  const middleware: Connect.NextHandleFunction = (req, res) => {
+    const fail = (status: number, error: string) => { res.statusCode = status; res.setHeader('Content-Type', 'application/json'); res.end(JSON.stringify({ error })); };
+    const origin = req.headers.origin;
+    if (origin) {
+      let host = '';
+      try { host = new URL(origin).host; } catch { /* invalid origin */ }
+      if (host !== req.headers.host) return fail(403, 'forbidden');
+    }
+    const chunks: Buffer[] = [];
+    let size = 0;
+    req.on('data', (c: Buffer) => { size += c.length; if (size <= MAX_BODY) chunks.push(c); });
+    req.on('end', () => {
+      if (size > MAX_BODY) return fail(413, 'too_large');
+      const headers = new Headers();
+      for (const [k, v] of Object.entries(req.headers)) if (typeof v === 'string') headers.set(k, v);
+      const hasBody = req.method !== 'GET' && req.method !== 'HEAD';
+      const request = new Request(`http://${req.headers.host}/api/agent${req.url ?? ''}`, { method: req.method, headers, body: hasBody ? Buffer.concat(chunks) : undefined });
+      void handleAgentRequest(request, env, fetch, { requireAuth: false }).then(async (r) => {
+        res.statusCode = r.status;
+        r.headers.forEach((v, k) => res.setHeader(k, v));
+        if (!r.body) return res.end();
+        const reader = r.body.getReader();
+        for (;;) { const { done, value } = await reader.read(); if (done) break; res.write(value); }
+        res.end();
+      });
+    });
+  };
+  return {
+    name: 'reoyenza-agent-api',
+    configureServer(server) { server.middlewares.use('/api/agent', middleware); },
+    configurePreviewServer(server) { server.middlewares.use('/api/agent', middleware); },
+  };
+}
+
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), '');
   return {
-    plugins: [react(), aiApi(env)],
+    plugins: [react(), aiApi(env), agentApi(env)],
     server: { port: 5180 },
   };
 });
