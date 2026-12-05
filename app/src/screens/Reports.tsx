@@ -2,7 +2,7 @@
 // Interaction model follows oyenza's Reports: Monthly / Yearly / Pick dates; the daily-trend calendar peeks a day (tap again or
 // "See the day" opens the day sheet, whose rows open the transaction detail); category rows, the flow block and the
 // category-by-month rows jump to History filtered to that category and the report's dates; Biggest expenses open the transaction.
-import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useOpenTx } from './TxDetail';
 import { useOpenDay } from './Day';
@@ -15,6 +15,7 @@ import { useT } from '../lib/i18n';
 import { type Transaction } from '../store/store';
 import { BigMoney, Bars, Donut, Empty, Money, Segmented, Stepper, Tpl, tint, useActive, useCategoryLook, useWalletName } from '../components/ui';
 import { Icon } from '../components/icons';
+import { LineChart, type Pt } from './HomeGlance';
 
 type PeriodMode = 'month' | 'year' | 'range';
 
@@ -181,37 +182,17 @@ function SpendCalendar({ start, values, levels, txs }: { start: Date; values: nu
   );
 }
 
-// Spending trend (month): cumulative line + area, last-period line, dashed cursor at the latest day with stacked value tips.
-function TrendChart({ series, compare, days, first, last, cur, prev }: { series: number[]; compare: number[]; days: number; first: string; last: string; cur: string; prev: string }) {
-  const gid = `tf${useId().replace(/:/g, '')}`;
-  const H = 200; const BASE = 174; const TOP = 40;
-  const n = Math.max(days, compare.length, 2);
-  const max = Math.max(1, ...series, ...compare);
-  const x = (i: number) => (i / (n - 1)) * 100;
-  const y = (v: number) => BASE - (v / max) * (BASE - TOP);
-  const pts = (xs: number[]) => xs.map((v, i) => `${x(i)},${y(v)}`).join(' ');
+// Spending trend (month): cumulative line + area against last period, cursor at the latest day with stacked value tips.
+// Same interaction as oyenza's PaceChart (DESIGN.md §12): press snaps to a day, drag scrubs, tap pins, ←/→ move the pin.
+function TrendChart({ series, compare, days, start, prevStart, cur, prev }: { series: number[]; compare: number[]; days: number; start: Date; prevStart: Date; cur: string; prev: string }) {
+  const dm = (d: Date) => format(d, 'd MMM');
+  const pts = (xs: number[]) => xs.map((v, i): Pt => [i, v]);
   const idx = Math.max(0, series.length - 1);
-  const cx = x(idx); const sv = series[idx] ?? 0; const cv = compare[Math.min(idx, compare.length - 1)] ?? 0;
   return (
-    <div className="trend">
-      <div className="trend-plot">
-        <svg viewBox={`0 0 100 ${H}`} preserveAspectRatio="none" role="img" aria-label={`${cur} ${Math.round(sv)} · ${prev} ${Math.round(cv)}`}>
-          <defs><linearGradient id={gid} x1="0" y1="0" x2="0" y2="1"><stop offset="0" style={{ stopColor: 'var(--chart)', stopOpacity: 0.22 }} /><stop offset="1" style={{ stopColor: 'var(--chart)', stopOpacity: 0 }} /></linearGradient></defs>
-          <line x1={0} x2={100} y1={BASE} y2={BASE} className="t-base" vectorEffect="non-scaling-stroke" />
-          {compare.length > 1 && <polyline points={pts(compare)} className="t-compare" vectorEffect="non-scaling-stroke" />}
-          {series.length > 1 && <polygon points={`${x(0)},${BASE} ${pts(series)} ${cx},${BASE}`} fill={`url(#${gid})`} />}
-          {series.length > 1 && <polyline points={pts(series)} className="t-series" vectorEffect="non-scaling-stroke" />}
-          <line x1={cx} x2={cx} y1={12} y2={BASE} className="t-cursor" vectorEffect="non-scaling-stroke" />
-        </svg>
-        <i className="t-dot cmp" style={{ left: `${cx}%`, top: y(cv) }} />
-        <i className="t-dot cur" style={{ left: `${cx}%`, top: y(sv) }} />
-        <div className={`t-tips ${cx > 65 ? 'flip' : ''}`} style={{ left: `${cx}%`, top: Math.max(0, y(sv) - 32) }}>
-          <span className="t-tip cur"><i />{cur} <b><Money value={sv} short /></b></span>
-          <span className="t-tip cmp"><i />{prev} <b><Money value={cv} short /></b></span>
-        </div>
-      </div>
-      <div className="trend-axis"><span>{first}</span><span>{last}</span></div>
-    </div>
+    <LineChart cur={pts(series)} cmp={pts(compare)} xMax={Math.max(days, compare.length, 2) - 1} cursor={idx}
+      first={dm(start)} last={dm(addDays(start, days - 1))} curLabel={cur} prevLabel={prev}
+      prevAt={compare[Math.min(idx, compare.length - 1)] ?? 0}
+      curAt={(i) => dm(addDays(start, i))} cmpAt={(i) => dm(addDays(prevStart, i))} />
   );
 }
 
@@ -332,7 +313,7 @@ export default function Reports() {
                 <h2 className="r-title">{t('reports.trend')}</h2>
                 <p className="r-sub">{t(p.mode === 'month' ? 'reports.dailyVsLast' : 'reports.monthlyVsLast')}</p>
                 {p.mode === 'month'
-                  ? <TrendChart series={d.series} compare={d.compare} days={d.days} first={format(p.range.start, 'd MMM')} last={format(addDays(p.range.end, -1), 'd MMM')} cur={format(p.month, 'MMM')} prev={format(addMonths(p.month, -1), 'MMM')} />
+                  ? <TrendChart series={d.series} compare={d.compare} days={d.days} start={p.range.start} prevStart={previousRange(p.range).start} cur={format(p.month, 'MMM')} prev={format(addMonths(p.month, -1), 'MMM')} />
                   : <div className="trend-chart"><Bars values={d.bars} labels={d.barLabels} height={200} /></div>}
                 <p className="t-delta-wrap"><span className="t-delta"><span className={`t-arrow ${cmp}`} aria-hidden="true">{cmp === 'same' ? '≈' : cmp === 'more' ? '↑' : '↓'}</span>
                   <span>{cmp === 'same' ? t('reports.sameAs', { p: prevName }) : <Tpl k={cmp === 'more' ? 'reports.moreThan' : 'reports.lessThan'} vars={{ x: <Money value={Math.abs(nowCum - prevCum)} short />, p: prevName }} />}</span></span></p>

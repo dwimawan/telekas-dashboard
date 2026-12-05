@@ -202,7 +202,7 @@ function GlancePicker({ value, onPick, onClose }: { value: GlanceView; onPick: (
   );
 }
 
-type Pt = [number, number];
+export type Pt = [number, number];
 
 /** Expense totals per day key. */
 function useDayTotals(spend: Transaction[]) {
@@ -240,7 +240,7 @@ const DRAG_PX = 6; // pointer travel that turns a press into a scrub
 // Cumulative line: current series (line + soft area) against a grey comparison, optional dashed budget, cursor with stacked tips.
 // Press snaps the cursor to the nearest whole step (day / hour); a tap pins it (tap it again to unpin); a drag scrubs and snaps back on release.
 // Past the current series only the comparison tip shows, on a hollow dot. Arrow keys move the pin, Escape clears it.
-function LineChart({ cur, cmp, xMax, cursor, budget, first, last, curLabel, prevLabel, prevAt, curAt, cmpAt }:
+export function LineChart({ cur, cmp, xMax, cursor, budget, first, last, curLabel, prevLabel, prevAt, curAt, cmpAt }:
   { cur: Pt[]; cmp: Pt[]; xMax: number; cursor: number; budget?: number; first: string; last: string; curLabel: string; prevLabel: string; prevAt: number;
     curAt: (i: number) => string; cmpAt: (i: number) => string }) {
   const gid = `ov${useId().replace(/:/g, '')}`;
@@ -267,7 +267,7 @@ function LineChart({ cur, cmp, xMax, cursor, budget, first, last, curLabel, prev
   };
   const onDown = (e: ReactPointerEvent<HTMLDivElement>) => {
     if (e.button !== 0) return;
-    e.currentTarget.setPointerCapture(e.pointerId);
+    try { e.currentTarget.setPointerCapture(e.pointerId); } catch { /* pointer already gone: scrub without capture */ }
     press.current = { x: e.clientX, moved: false };
     setDrag(stepAt(e));
   };

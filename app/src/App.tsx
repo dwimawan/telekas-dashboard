@@ -17,7 +17,7 @@ import SettingsRoutes from './screens/Settings';
 import { useSettingsNav, type SettingsNavState } from './components/sheet';
 import { appearanceOf, isSettingsPath } from './lib/settingsModel';
 import { JoinRoute } from './screens/Household';
-import QuickAdd, { openAdd, openQuickAdd } from './screens/QuickAdd';
+import QuickAdd, { openAdd } from './screens/QuickAdd';
 import { Icon, type IconName } from './components/icons';
 
 interface NavItem { to: string; label: string; icon: IconName }
@@ -76,7 +76,7 @@ function Nav() {
   );
 }
 
-// Phone header: the active space on the left, equal round actions on the right. On Overview it sits on the banner.
+// Phone header: the active space on the left, settings on the right (receipt/voice live in the + sheet). On Overview it sits on the banner.
 function TopBar({ onHero }: { onHero: boolean }) {
   const { t } = useT();
   const { push } = useSettingsNav();
@@ -84,12 +84,6 @@ function TopBar({ onHero }: { onHero: boolean }) {
     <div className={`topbar ${onHero ? 'on-hero' : ''}`}>
       <SpaceSwitcher />
       <div className="topbar-actions">
-        {onHero && (
-          <>
-            <button type="button" className="topbar-btn" onClick={() => openQuickAdd({ kind: 'receipt' })} aria-label={t('home.receipt')}><Icon name="receipt" /></button>
-            <button type="button" className="topbar-btn" onClick={() => openQuickAdd({ kind: 'voice' })} aria-label={t('home.voice')}><Icon name="mic" /></button>
-          </>
-        )}
         <button type="button" className="topbar-btn" onClick={() => push('/settings')} aria-label={t('nav.settings')}><Icon name="gear" /></button>
       </div>
     </div>
