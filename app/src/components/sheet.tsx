@@ -1,7 +1,7 @@
 // Settings building blocks recovered from oyenza (CLONE_SPEC §10.4): Sheet (desktop dialog / phone sheet), Section, Panel,
 // ListRow, ChoiceList, RadioRow and the icon Dialog. Navigation helpers keep the settings stack on top of the page it was
 // opened from (state.bg) and count how deep it is (state.depth) so "close flow" can pop all of it.
-import { useEffect, useLayoutEffect, useRef, type ReactNode } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { useLocation, useNavigate, useNavigationType, type Location } from 'react-router-dom';
 import { useT } from '../lib/i18n';
 import { closeFlowTarget, closeSheetTarget, isSettingsPath } from '../lib/settingsModel';
@@ -35,13 +35,16 @@ export function Sheet({ title, back, onClose, footer, children }: { title: strin
   const body = useRef<HTMLDivElement>(null);
   const { pathname } = useLocation();
   const pop = useNavigationType() === 'POP';
+  // Each settings route mounts its own Sheet. The enter animation belongs to opening settings only: when a sheet replaces
+  // one already on screen (read during render, before the old one leaves the DOM), replaying it flashes the page behind.
+  const [swap] = useState(() => !!document.querySelector('.st-backdrop'));
   useLayoutEffect(() => {
     if (body.current) body.current.scrollTop = pop ? scrollMemo.get(pathname) ?? 0 : 0;
   }, [pathname, pop]);
   useEffect(() => { const el = body.current; return () => { if (el) scrollMemo.set(pathname, el.scrollTop); }; }, [pathname]);
   return (
     // Desktop: backdrop click = closeSheet (one step back). Escape does nothing here; only option sheets and dialogs close on it.
-    <div className="st-backdrop" onClick={close}>
+    <div className={`st-backdrop ${swap ? 'st-swap' : ''}`} onClick={close}>
       <div className="st-dialog" role="dialog" aria-modal="true" aria-label={title} onClick={(e) => e.stopPropagation()}>
         <div className="st-grabber" aria-hidden="true" />
         <header className="st-head">

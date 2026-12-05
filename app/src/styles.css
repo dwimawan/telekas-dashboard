@@ -1276,4 +1276,5 @@ button.matrix-row:hover { background: var(--soft); }
   .st-head { padding-top: 10px; }
 }
 @keyframes st-up { from { transform: translateY(100%); } to { transform: none; } }
+.st-backdrop.st-swap, .st-swap > .st-dialog { animation: none; }
 @media (prefers-reduced-motion: reduce) { .st-backdrop, .st-dialog { animation: none !important; } }
