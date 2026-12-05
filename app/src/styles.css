@@ -82,8 +82,11 @@ button:disabled { opacity: .45; cursor: default; }
 
 /* ---- Shell ---- */
 .app { display: flex; min-height: 100vh; }
-main { flex: 1; max-width: 760px; margin: 0 auto; padding: 16px 16px 104px; position: relative; width: 100%; }
-.gear { position: absolute; right: 16px; top: 14px; font-size: 20px; }
+main { flex: 1; max-width: 760px; margin: 0 auto; position: relative; width: 100%;
+  padding: calc(16px + env(safe-area-inset-top)) 16px calc(104px + env(safe-area-inset-bottom)); }
+/* Installed on iOS the page runs under the status bar (viewport-fit=cover): keep scrolled content from showing behind the clock. */
+body::before { content: ''; position: fixed; top: 0; left: 0; right: 0; height: env(safe-area-inset-top); background: var(--bg); z-index: 20; }
+.gear { position: absolute; right: 16px; top: calc(14px + env(safe-area-inset-top)); font-size: 20px; }
 .screen h2 { margin: 6px 0 14px; font-size: 24px; }
 .ico { width: 20px; height: 20px; flex: none; }
 .sidenav { display: none; }
@@ -98,8 +101,8 @@ main { flex: 1; max-width: 760px; margin: 0 auto; padding: 16px 16px 104px; posi
 @media (min-width: 900px) {
   .tabbar, .gear { display: none; }
   /* Desktop sidebar (CLONE_SPEC NAV-2, NAV-4…NAV-9): 260 wide, pinned header/footer, scrolling middle. */
-  .sidenav { display: flex; flex-direction: column; width: 260px; flex: none; padding: 20px 14px 14px; position: sticky; top: 0; height: 100vh; background: var(--bg); z-index: 20; }
-  main { max-width: none; margin: 0; padding: 32px 40px 40px; }
+  .sidenav { display: flex; flex-direction: column; width: 260px; flex: none; padding: calc(20px + env(safe-area-inset-top)) 14px calc(14px + env(safe-area-inset-bottom)); position: sticky; top: 0; height: 100vh; background: var(--bg); z-index: 20; }
+  main { max-width: none; margin: 0; padding: calc(32px + env(safe-area-inset-top)) 40px calc(40px + env(safe-area-inset-bottom)); }
 }
 
 
@@ -227,7 +230,7 @@ main { flex: 1; max-width: 760px; margin: 0 auto; padding: 16px 16px 104px; posi
 .chips { display: flex; gap: 6px; overflow-x: auto; padding: 4px 0; scrollbar-width: none; }
 .chip { white-space: nowrap; border-radius: 999px; padding: 7px 14px; font-size: 13px; font-weight: 600; background: var(--soft); border: 0; }
 .chip.on { background: var(--inverse); color: var(--on-inverse); }
-.selection-bar { position: sticky; top: 0; z-index: 5; display: flex; justify-content: space-between; align-items: center; background: var(--card); padding: 8px 8px 8px 16px; border-radius: 999px; }
+.selection-bar { position: sticky; top: env(safe-area-inset-top); z-index: 5; display: flex; justify-content: space-between; align-items: center; background: var(--card); padding: 8px 8px 8px 16px; border-radius: 999px; }
 .day-head { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 2px; font-size: 14px; }
 .day-head strong { font-weight: 600; color: var(--muted); }
 .tx-row { display: flex; align-items: center; gap: 14px; padding: 12px 0; border-bottom: 1px solid var(--line); cursor: pointer; }
@@ -307,19 +310,19 @@ main { flex: 1; max-width: 760px; margin: 0 auto; padding: 16px 16px 104px; posi
 .empty h4 { margin: 8px 0 4px; }
 .empty .btn, .empty .primary { margin: 8px 4px 0; }
 .modal-backdrop { position: fixed; inset: 0; background: rgba(0, 0, 0, .6); display: grid; place-items: end center; z-index: 50; }
-.modal { background: var(--card); width: 100%; max-width: 520px; max-height: 92vh; overflow: auto; border-radius: 28px 28px 0 0; padding: 18px 20px 24px; }
+.modal { background: var(--card); width: 100%; max-width: 520px; max-height: 92vh; overflow: auto; border-radius: 28px 28px 0 0; padding: 18px 20px calc(24px + env(safe-area-inset-bottom)); }
 @media (min-width: 600px) { .modal-backdrop { place-items: center; } .modal { border-radius: 28px; } }
 .modal-head { display: flex; justify-content: space-between; align-items: center; }
 .modal-head h3 { margin: 0; }
 .modal-head .ghost { width: 36px; height: 36px; padding: 0; background: var(--soft); }
-.toasts { position: fixed; bottom: 84px; left: 50%; transform: translateX(-50%); display: flex; flex-direction: column; gap: 8px; z-index: 60; width: min(92vw, 420px); }
+.toasts { position: fixed; bottom: calc(84px + env(safe-area-inset-bottom)); left: 50%; transform: translateX(-50%); display: flex; flex-direction: column; gap: 8px; z-index: 60; width: min(92vw, 420px); }
 .toast { background: var(--inverse); color: var(--on-inverse); padding: 12px 12px 12px 20px; border-radius: 999px; font-weight: 600; display: flex; justify-content: space-between; align-items: center; gap: 10px; }
 .toast button { background: transparent; color: inherit; font-weight: 700; text-decoration: underline; padding: 4px 8px; }
 .snaps { margin-top: 8px; }
 
 /* ---- Quick add sheet ---- */
 .qa-backdrop { position: fixed; inset: 0; z-index: 55; background: rgba(0, 0, 0, .6); display: grid; place-items: end center; animation: qa-fade .18s ease-out; }
-.qa-sheet { position: relative; width: 100%; max-width: 460px; max-height: 94vh; overflow: auto; background: color-mix(in srgb, var(--card) 50%, var(--bg)); color: var(--text);
+.qa-sheet { position: relative; width: 100%; max-width: 460px; max-height: 94vh; max-height: min(94vh, calc(100dvh - env(safe-area-inset-top) - 8px)); overflow: auto; background: color-mix(in srgb, var(--card) 50%, var(--bg)); color: var(--text);
   border-radius: 28px 28px 0 0; padding: 20px 18px calc(18px + env(safe-area-inset-bottom)); animation: qa-up .22s ease-out; }
 @media (min-width: 600px) { .qa-backdrop { place-items: center; } .qa-sheet { border-radius: 28px; } }
 @keyframes qa-fade { from { opacity: 0; } }
@@ -879,7 +882,7 @@ button.list-row:hover { background: var(--soft); }
 .side-actions .soft-btn { height: 40px; font-size: 14px; padding: 0 16px; }
 
 /* Sheets (add subscription / add account): darker surface, inputs on the card fill. */
-.modal.sheet { max-width: 622px; background: color-mix(in srgb, var(--card) 45%, var(--bg)); padding: 18px 16px 20px; }
+.modal.sheet { max-width: 622px; background: color-mix(in srgb, var(--card) 45%, var(--bg)); padding: 18px 16px calc(20px + env(safe-area-inset-bottom)); }
 .modal.sheet .modal-head { justify-content: flex-start; gap: 10px; min-height: 40px; margin-bottom: 14px; padding-left: 4px; }
 .modal.sheet .modal-head h3 { flex: 1; font-size: 17px; font-weight: 700; }
 .modal.sheet .modal-head .ghost { width: 38px; height: 38px; background: var(--card); font-size: 15px; }
@@ -1169,7 +1172,7 @@ button.matrix-row:hover { background: var(--soft); }
 .st-body { flex: 1; overflow-y: auto; padding: 4px 16px 32px; display: flex; flex-direction: column; gap: 14px; scrollbar-width: none; }
 .st-body::-webkit-scrollbar { display: none; }
 .st-body > .card { margin: 0; }
-.st-foot { padding: 10px 16px 16px; display: flex; flex-direction: column; gap: 10px; }
+.st-foot { padding: 10px 16px calc(16px + env(safe-area-inset-bottom)); display: flex; flex-direction: column; gap: 10px; }
 .st-section { display: flex; flex-direction: column; gap: 8px; margin-top: 6px; }
 .st-section-title { min-height: 32px; display: flex; align-items: center; margin: 0; padding: 0 6px; font-size: 14px; font-weight: 600; color: var(--muted); }
 .st-section-body { display: flex; flex-direction: column; gap: 10px; }
@@ -1244,7 +1247,7 @@ button.matrix-row:hover { background: var(--soft); }
 /* Phone: bottom sheet with a grabber, slides up. */
 @media (max-width: 719px) {
   .st-backdrop { padding: 0; align-items: flex-end; }
-  .st-dialog { max-width: none; height: calc(100% - 10px); max-height: none; border-radius: 40px 40px 0 0; animation: st-up .38s cubic-bezier(.32, .72, 0, 1) both; }
+  .st-dialog { max-width: none; height: calc(100% - max(10px, env(safe-area-inset-top))); max-height: none; border-radius: 40px 40px 0 0; animation: st-up .38s cubic-bezier(.32, .72, 0, 1) both; }
   .st-grabber { display: block; width: 38px; height: 5px; margin: 10px auto 0; border-radius: 3px; background: var(--faint); opacity: .6; }
   .st-head { padding-top: 10px; }
 }
