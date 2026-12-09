@@ -39,7 +39,7 @@ function readVoiceLang(fallback: Lang): Lang {
 
 // ---- mascot + icons ----
 function Cat({ mood }: { mood: Phase }) {
-  return <Choppy pose="peek" size={200} className={`qa-cat ${mood}`} />;
+  return <Choppy pose="peek" size={200} className={`qa-cat ${mood}`} blink />;
 }
 const Icon = ({ d }: { d: string }) => (
   <svg className="qa-icon" viewBox="0 0 24 24" aria-hidden="true"><path d={d} fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" /></svg>

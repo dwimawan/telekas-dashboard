@@ -27,7 +27,17 @@ export function choppySrc(pose: Pose, style: Style = '3d'): string {
 }
 
 /** One pose as a decorative image. `size` is the CSS width in px (height follows; the canvas is square except `hero`). */
-export function Choppy({ pose, size, style = '3d', className }: { pose: Pose; size?: number; style?: Style; className?: string }) {
+export function Choppy({ pose, size, style = '3d', className, blink }: { pose: Pose; size?: number; style?: Style; className?: string; blink?: boolean }) {
+  // Only the 3D `peek` has an eyes-closed twin (peek-blink.webp). The wrapper takes the caller's className/size so
+  // positioning classes keep working; the lid image fades in over the open one for a moment every few seconds.
+  if (blink && pose === 'peek' && style === '3d') {
+    return (
+      <span className={`choppy-blinker${className ? ` ${className}` : ''}`} style={size ? { width: size } : undefined} aria-hidden="true">
+        <img className="choppy choppy-peek" src={choppySrc('peek')} alt="" draggable={false} decoding="async" />
+        <img className="choppy choppy-lid" src="/choppy/3d/peek-blink.webp" alt="" draggable={false} decoding="async" />
+      </span>
+    );
+  }
   return (
     <img
       className={`choppy choppy-${pose}${className ? ` ${className}` : ''}`}

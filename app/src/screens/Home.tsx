@@ -182,7 +182,7 @@ export default function Home() {
           <p className="ov-hero-amt"><span className="cur">{heroMoney.slice(0, cut)}</span><span className="num">{heroMoney.slice(cut + 1)}</span></p>
           <p className="ov-hero-sub">{payments(d.todays.length)}</p>
           <form className="ov-ask" onSubmit={ask}>
-            <Choppy pose="peek" size={84} className="ov-ask-mascot" />
+            <Choppy pose="peek" size={84} className="ov-ask-mascot" blink />
             <Paw />
             <input value={note} onChange={(e) => setNote(e.target.value)} placeholder={t('home.oyenAsk')} aria-label={t('home.oyenAsk')} maxLength={ASK_MAX}
               onFocus={() => setFocused(true)} onBlur={() => setTimeout(() => setFocused(false), FOCUS_LINGER_MS)} />

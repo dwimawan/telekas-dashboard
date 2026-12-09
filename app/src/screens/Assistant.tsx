@@ -184,7 +184,7 @@ function AssistantSheet() {
               {error && <div className="ao-error-row"><Choppy pose="surprised" size={56} /><p className="ao-error" role="alert">{error}</p></div>}
             </div>
             <div className="ao-composer">
-              {!items.length && <Choppy pose="peek" size={92} className="ao-peek" />}
+              {!items.length && <Choppy pose="peek" size={92} className="ao-peek" blink />}
               <textarea ref={input} rows={1} value={text} onChange={(e) => setText(e.target.value)} onKeyDown={onKey} readOnly={running}
                 placeholder={t('agent.placeholder')} aria-label={t('agent.placeholder')} autoFocus />
               <button className="ao-send" disabled={!canSend} onClick={() => void send(text)} aria-label={t('agent.send')}><Icon name="arrowUp" /></button>
