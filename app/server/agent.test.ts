@@ -1,6 +1,6 @@
 // Ask Oyenza server: contract tests (CLONE_SPEC §7.9 AO-7…AO-9, AO-12, AO-14…AO-17). The model is a fake fetch.
 import { describe, expect, it, vi } from 'vitest';
-import { handleAgentRequest, money, proposeAction, rangeText, readHistory, readSnapshot, readTurn, runTool, runTurn, type Snapshot } from './agent';
+import { handleAgentRequest, money, proposeAction, rangeText, readHistory, readSnapshot, readTurn, runTool, runTurn, systemPrompt, type Snapshot } from './agent';
 import { readSse } from '../src/lib/agentModel';
 
 const snap: Snapshot = {
@@ -57,6 +57,17 @@ describe('readSnapshot / readHistory / readTurn (client data is untrusted)', () 
     const d = readTurn({ snapshot: snap, decision: { actionId: 'a1', approve: 'yes' } });
     expect(d.decision).toEqual({ actionId: 'a1', approve: false, result: undefined }); // only `true` approves
     expect(readTurn({ snapshot: snap, text: 'hi', lang: 'fr' }).lang).toBe('en');
+  });
+});
+
+describe('systemPrompt reply language (U-22: the clone follows the language the user wrote in)', () => {
+  it('tells the model to answer in the latest message language, app language only as fallback', () => {
+    const en = systemPrompt(snap, 'en');
+    const id = systemPrompt(snap, 'id');
+    for (const p of [en, id]) expect(p).toContain("Reply in the language of the user's latest message");
+    expect(en).toContain('use English');
+    expect(id).toContain('use Indonesian');
+    expect(en).not.toContain('Reply in English');
   });
 });
 
