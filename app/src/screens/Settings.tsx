@@ -17,7 +17,7 @@ import { Card, SectionTitle, toast,useActive, useCategoryLook, useWalletName } f
 import { errText, HouseholdCard } from './Household';
 import { askConfirm, askText, DateField, notify, OptionPicker, Select } from '../components/pickers';
 import { ChoiceList, InfoDialog, ListRow, Panel, RadioRow, SaveButton, Section, Sheet, useSettingsNav, type Choice } from '../components/sheet';
-import { CatMark, Icon, type IconName } from '../components/icons';
+import { ChoppyMark, Icon, type IconName } from '../components/icons';
 import { VOICE_KEY } from './QuickAdd';
 import { CategoriesPage } from './Categories';
 
@@ -46,7 +46,7 @@ function Hub() {
       <Section>
         <Panel>
           <button type="button" className="st-profile" onClick={() => push('/settings/profile')}>
-            <span className="st-avatar"><CatMark /></span>
+            <span className="st-avatar"><ChoppyMark /></span>
             <span className="st-row-text"><span className="st-profile-name">{s.settings.profileName || t('st.namePlaceholder')}</span>
               <small>{handle ? `@${handle}` : days === 1 ? t('st.joined1') : t('st.joinedN', { n: days })}</small></span>
           </button>
@@ -445,7 +445,7 @@ function CsvPage() {
     if (!txs.some((x) => x.type !== 'transfer')) { toast(t('settings.nothingToExport')); return; }
     const csv = exportCsv(txs, { currency: a.currency, categoryName: (id) => (id ? look(id).name : ''), walletName });
     const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
-    const link = document.createElement('a'); link.href = url; link.download = `oyenza-${from.replace(/-/g, '')}-${to.replace(/-/g, '')}.csv`; link.click();
+    const link = document.createElement('a'); link.href = url; link.download = `choppy-${from.replace(/-/g, '')}-${to.replace(/-/g, '')}.csv`; link.click();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   };
   const doImport = async (file: File) => {

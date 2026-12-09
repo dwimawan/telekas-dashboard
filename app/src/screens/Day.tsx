@@ -11,7 +11,7 @@ import { addDaysKey, closable, closeState, dayItems } from '../lib/day';
 import { useT } from '../lib/i18n';
 import { useStore, type Transaction } from '../store/store';
 import { Money, tint, toast, useActive, useCategoryLook, useWalletName } from '../components/ui';
-import { CatMark } from '../components/icons';
+import { Choppy } from '../components/choppy';
 import { openQuickAdd } from './QuickAdd';
 import { useOpenTx, type TxBgState } from './TxDetail';
 
@@ -149,7 +149,7 @@ export default function DaySheet() {
     const body2 = result.day === today || closedDays?.[today] ? t('day.seeYou') : t('day.todayOpen');
     body = (
       <div className="dy-done">
-        <span className="dy-mark pop"><CatMark /></span>
+        <Choppy pose="cheer" size={140} className="dy-mark pop" />
         <h2>{result.state === 'filled' ? t('day.filledIn', { d: short }) : t('day.dayClosed')}</h2>
         <p className="muted">{body2}</p>
       </div>
@@ -169,7 +169,7 @@ export default function DaySheet() {
           <div className="dy-panel">
             {!list.length ? <p className="dy-empty">{t('day.noTx')}</p>
               : !review.length ? (
-                <div className="dy-allchecked"><span className="dy-mark pop"><CatMark /></span><b>{t('day.allChecked')}</b><span className="muted small">{t('day.allCheckedBody')}</span></div>
+                <div className="dy-allchecked"><Choppy pose="heart" size={96} className="dy-mark pop" /><b>{t('day.allChecked')}</b><span className="muted small">{t('day.allCheckedBody')}</span></div>
               ) : review.map((x, i) => row(x, i,
                 <Tick checked={leaving.has(x.id)} disabled={leaving.has(x.id)} label={t('day.looksRight', { x: x.title ?? '' })} onPress={() => tick([x.id], false)} />,
                 { leaving: leaving.has(x.id), delay: leaving.get(x.id) }))}

@@ -11,7 +11,7 @@ import { openAdd, openQuickAdd } from '../screens/QuickAdd';
 import { useSettingsNav } from './sheet';
 import { useActive } from './ui';
 import { askText } from './pickers';
-import { CatMark, Icon, type IconName } from './icons';
+import { ChoppyMark, Icon, type IconName } from './icons';
 import { useOpenAssistant } from '../screens/Assistant';
 import { askTarget, launcherOrder } from '../lib/agentModel';
 
@@ -104,8 +104,8 @@ function Brand() {
   const { push } = useSettingsNav();
   return (
     <div className="side-brand">
-      <CatMark />
-      <span className="side-brand-name">Re-Oyenza</span>
+      <ChoppyMark />
+      <span className="side-brand-name">Choppy</span>
       <div className="side-actions">
         <Notifications />
         {!signedIn && <button className="side-icon-btn" aria-label={t('nav.settings')} onClick={() => push('/settings')}><Icon name="sliders" /></button>}
@@ -278,7 +278,7 @@ function Account() {
     : sync.status === 'idle' && sync.lastSyncAt ? t('side.lastSynced', { time: syncedAt(sync.lastSyncAt, lang) }) : t(`sync.${sync.status}`);
   return (
     <button className="side-account" onClick={() => push('/settings')} aria-label={[name, handle && `@${handle}`].filter(Boolean).join(', ')}>
-      <span className="side-avatar"><CatMark /></span>
+      <span className="side-avatar"><ChoppyMark /></span>
       <span className="side-account-text">
         <span className="side-who"><strong>{name}</strong>{handle && handle !== name && <small>@{handle}</small>}</span>
         <span className="side-status"><i className={`dot-${dot}`} />{line}</span>

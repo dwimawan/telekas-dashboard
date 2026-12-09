@@ -14,7 +14,8 @@ import {
   type ActionItem, type AgentThread, type AskTarget, type Card, type LiveEvent, type ToolItem,
 } from '../lib/agentModel';
 import { useSettingsNav } from '../components/sheet';
-import { CatMark, Icon, type IconName } from '../components/icons';
+import { ChoppyMark, Icon, type IconName } from '../components/icons';
+import { Choppy, type Pose } from '../components/choppy';
 
 // ---------- opening (AO-1, AO-T*) ----------
 interface AskState { bg?: Location; open?: number }
@@ -163,8 +164,8 @@ function AssistantSheet() {
         </div>
         {gate ? (
           gate === 'signIn'
-            ? <Gate icon="user" title={t('agent.signIn')} body={t('agent.signInBody')} action={t('agent.signInAction')} onAction={() => settingsNav.push('/settings/account')} />
-            : <Gate icon="cloudOff" title={t('agent.unavailable')} body={t('agent.unavailableBody')} />
+            ? <Gate pose="hero" title={t('agent.signIn')} body={t('agent.signInBody')} action={t('agent.signInAction')} onAction={() => settingsNav.push('/settings/account')} />
+            : <Gate pose="sleep" title={t('agent.unavailable')} body={t('agent.unavailableBody')} />
         ) : (
           <>
             <div className="ao-timeline" ref={scroller} onScroll={(e) => { const el = e.currentTarget; stick.current = el.scrollTop + el.clientHeight >= el.scrollHeight - STICK_PX; }}>
@@ -180,9 +181,10 @@ function AssistantSheet() {
                     : <ActionCard key={en.id} item={en} busy={running} onDecide={(ok) => void decide(en, ok)} />
               ))}
               {showTyping(items, running) && <Typing />}
-              {error && <p className="ao-error" role="alert">{error}</p>}
+              {error && <div className="ao-error-row"><Choppy pose="surprised" size={56} /><p className="ao-error" role="alert">{error}</p></div>}
             </div>
             <div className="ao-composer">
+              {!items.length && <Choppy pose="peek" size={92} className="ao-peek" />}
               <textarea ref={input} rows={1} value={text} onChange={(e) => setText(e.target.value)} onKeyDown={onKey} readOnly={running}
                 placeholder={t('agent.placeholder')} aria-label={t('agent.placeholder')} autoFocus />
               <button className="ao-send" disabled={!canSend} onClick={() => void send(text)} aria-label={t('agent.send')}><Icon name="arrowUp" /></button>
@@ -194,10 +196,10 @@ function AssistantSheet() {
   );
 }
 
-function Gate({ icon, title, body, action, onAction }: { icon: IconName; title: string; body: string; action?: string; onAction?: () => void }) {
+function Gate({ pose, title, body, action, onAction }: { pose: Pose; title: string; body: string; action?: string; onAction?: () => void }) {
   return (
     <div className="ao-gate">
-      <span className="ao-gate-icon"><Icon name={icon} /></span>
+      <Choppy pose={pose} size={pose === 'hero' ? 190 : 140} />
       <h3>{title}</h3>
       <p>{body}</p>
       {action && <button className="primary" onClick={onAction}>{action}</button>}
@@ -211,7 +213,7 @@ function Welcome({ onAsk }: { onAsk: (q: string) => void }) {
   const asks = (['agent.s1', 'agent.s2', 'agent.s3', 'agent.s4'] as const).map((k) => t(k));
   return (
     <div className="ao-welcome">
-      <span className="ao-welcome-oyen" aria-hidden="true"><CatMark /></span>
+      <Choppy pose="happy" size={132} className="ao-welcome-choppy" />
       <h3>{greeting}</h3>
       <p>{t('agent.intro')}</p>
       <div className="ao-suggestions">{asks.map((q) => <button key={q} className="ao-chip" onClick={() => onAsk(q)}>{q}</button>)}</div>
@@ -223,7 +225,7 @@ function Typing() {
   const { t } = useT();
   return (
     <div className="ao-typing" role="progressbar" aria-label={t('agent.thinking')}>
-      <span className="ao-typing-oyen" aria-hidden="true"><CatMark /></span>
+      <span className="ao-typing-oyen" aria-hidden="true"><ChoppyMark /></span>
       <span className="ao-dots"><i /><i /><i /></span>
     </div>
   );

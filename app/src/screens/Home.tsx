@@ -11,7 +11,8 @@ import { netWorthBreakdown, nextBill, subscriptionSummary } from '../lib/insight
 import { useT, type TKey } from '../lib/i18n';
 import { isOn, useStore, type Transaction } from '../store/store';
 import { Empty, Money, Tpl, tint, useActive, useCategoryLook, useWalletName } from '../components/ui';
-import { CatMark, Icon, type IconName } from '../components/icons';
+import { Icon, type IconName } from '../components/icons';
+import { Choppy } from '../components/choppy';
 import { openAdd, openQuickAdd } from './QuickAdd';
 import GlanceChart, { PaceChart, asGlance } from './HomeGlance';
 import { useSettingsNav } from '../components/sheet';
@@ -181,7 +182,7 @@ export default function Home() {
           <p className="ov-hero-amt"><span className="cur">{heroMoney.slice(0, cut)}</span><span className="num">{heroMoney.slice(cut + 1)}</span></p>
           <p className="ov-hero-sub">{payments(d.todays.length)}</p>
           <form className="ov-ask" onSubmit={ask}>
-            <span className="ov-ask-mascot"><CatMark /></span>
+            <Choppy pose="peek" size={84} className="ov-ask-mascot" />
             <Paw />
             <input value={note} onChange={(e) => setNote(e.target.value)} placeholder={t('home.oyenAsk')} aria-label={t('home.oyenAsk')} maxLength={ASK_MAX}
               onFocus={() => setFocused(true)} onBlur={() => setTimeout(() => setFocused(false), FOCUS_LINGER_MS)} />

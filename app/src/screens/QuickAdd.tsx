@@ -9,6 +9,7 @@ import { useT, type TKey } from '../lib/i18n';
 import { addStart } from '../lib/settingsModel';
 import { useStore, type TxSource } from '../store/store';
 import { WalletLogo, tint, toast, useActive } from '../components/ui';
+import { Choppy } from '../components/choppy';
 
 // `start` lets other screens open the sheet straight into one way in (Overview: Receipt, Voice, typed note).
 // manual: straight to the form, prefilled (oyenza /add/manual?date&title&amount&walletId, used by the day sheet's cash chips).
@@ -36,26 +37,10 @@ function readVoiceLang(fallback: Lang): Lang {
   try { const v = localStorage.getItem(VOICE_KEY); return v === 'en' || v === 'id' ? v : fallback; } catch { return fallback; }
 }
 
-// ---- original line-art mascot + icons ----
+// ---- mascot + icons ----
 function Cat({ mood }: { mood: Phase }) {
-  return (
-    <svg className={`qa-cat ${mood}`} viewBox="0 0 200 130" aria-hidden="true">
-      <path d="M40 132C33 100 37 72 52 54L57 20Q59 12 66 16L93 40Q100 39 108 39L139 10Q147 4 150 13L159 57C170 74 168 102 161 132Z" fill="#F28C28" />
-      <path d="M57 20Q59 12 66 16L86 34Q69 39 57 50Z" fill="#C4561B" />
-      <g className="qa-eyes"><circle cx="82" cy="82" r="9" fill="#1b1b1b" /><circle cx="122" cy="82" r="9" fill="#1b1b1b" /></g>
-    </svg>
-  );
+  return <Choppy pose="peek" size={200} className={`qa-cat ${mood}`} />;
 }
-const Paws = () => (
-  <svg className="qa-paws" viewBox="0 0 130 40" aria-hidden="true">
-    {[33, 97].map((x) => (
-      <g key={x}>
-        <circle cx={x} cy="20" r="17" fill="#F28C28" stroke="#D2691E" strokeWidth="2" />
-        {[-5, 0, 5].map((d) => <path key={d} d={`M${x + d} 11v8`} stroke="#B9531A" strokeWidth="2" strokeLinecap="round" />)}
-      </g>
-    ))}
-  </svg>
-);
 const Icon = ({ d }: { d: string }) => (
   <svg className="qa-icon" viewBox="0 0 24 24" aria-hidden="true"><path d={d} fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" /></svg>
 );
@@ -244,7 +229,6 @@ function Sheet() {
               <Cat mood={phase} />
             </div>
             <div className="qa-box">
-              <Paws />
               <textarea
                 ref={areaRef} value={text} maxLength={1000} disabled={busy} placeholder={t('ai.typeHere')} aria-label={t('ai.typeHere')}
                 onChange={(e) => { setText(e.target.value); if (error) setError(null); }}

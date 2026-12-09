@@ -66,12 +66,7 @@ export function Icon({ name, className = 'ico' }: { name: IconName; className?: 
 }
 
 // Brand mark: orange cat face (original drawing).
-export function CatMark() {
-  return (
-    <svg viewBox="0 0 32 32" aria-hidden="true">
-      <path d="M5 27c-1.6-6-.8-11.5 2.4-15.2L8.6 4.6c.3-1.3 1.6-1.7 2.6-.9l5 4.1h0l5-4.1c1-.8 2.3-.4 2.6.9l1.2 7.2C28.2 15.5 29 21 27.4 27z" fill="var(--brand)" />
-      <circle cx="12" cy="18.5" r="1.9" fill="#1b1b1b" /><circle cx="20" cy="18.5" r="1.9" fill="#1b1b1b" />
-      <path d="M14.6 22.4q1.4 1 2.8 0" stroke="#1b1b1b" strokeWidth="1.3" fill="none" strokeLinecap="round" />
-    </svg>
-  );
+/** Choppy's head as a small avatar/brand mark (sized by the parent). */
+export function ChoppyMark() {
+  return <img className="choppy-mark" src="/choppy/3d/head.webp" width={96} height={96} alt="" aria-hidden="true" draggable={false} decoding="async" />;
 }

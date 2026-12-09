@@ -3,6 +3,7 @@ import { Fragment, useMemo, type CSSProperties, type ReactNode } from 'react';
 // Category/wallet tint for `.emoji` circles: the CSS mixes --c at 15 % over the surface.
 export const tint = (color?: string): CSSProperties | undefined => (color ? ({ '--c': color } as CSSProperties) : undefined);
 import { create } from 'zustand';
+import { Choppy } from './choppy';
 import { currencySymbol, formatMoney, formatShort } from '../lib/core';
 import { useT, type TKey } from '../lib/i18n';
 
@@ -136,7 +137,7 @@ export function Stepper({ label, onPrev, onNext }: { label: string; onPrev: () =
 }
 
 export function Empty({ title, body, action }: { title: string; body?: string; action?: ReactNode }) {
-  return <div className="empty"><div className="empty-cat">🐱</div><h4>{title}</h4>{body && <p>{body}</p>}{action}</div>;
+  return <div className="empty"><Choppy pose="sleep" size={112} className="empty-choppy" /><h4>{title}</h4>{body && <p>{body}</p>}{action}</div>;
 }
 
 export function Bar({ value, max, color }: { value: number; max: number; color?: string }) {
