@@ -12,7 +12,7 @@ import { WalletLogo, tint, toast, useActive } from '../components/ui';
 
 // `start` lets other screens open the sheet straight into one way in (Overview: Receipt, Voice, typed note).
 // manual: straight to the form, prefilled (oyenza /add/manual?date&title&amount&walletId, used by the day sheet's cash chips).
-export interface ManualPrefill { title?: string; amount?: number; walletId?: string; date?: string }
+export interface ManualPrefill { title?: string; amount?: number; walletId?: string; date?: string; recurring?: boolean }
 export type QuickStart = { kind: 'voice' } | { kind: 'receipt' } | { kind: 'note'; text: string } | { kind: 'edit'; id: string } | ({ kind: 'manual' } & ManualPrefill);
 export const useQuickAdd = create<{ open: boolean; start?: QuickStart }>(() => ({ open: false }));
 export const openQuickAdd = (start?: QuickStart) => useQuickAdd.setState({ open: true, start });
@@ -360,7 +360,7 @@ function ManualForm({ editId, prefill, openPicker, openDate }: { editId?: string
   const [categoryId, setCategoryId] = useState(ex ? ex.categoryId ?? '' : cats[0]?.id ?? '');
   const [walletId, setWalletId] = useState(ex?.walletId ?? (prefill?.walletId && a.wallets.some((w) => w.id === prefill.walletId) ? prefill.walletId : undefined) ?? a.wallets.find((w) => w.favorite)?.id ?? a.wallets[0]?.id ?? '');
   const [toWalletId, setToWalletId] = useState(ex?.toWalletId ?? '');
-  const [when, setWhen] = useState<'today' | 'pick' | 'recurring'>(ex || (prefill?.date && dayKey(prefill.date) !== dayKey(new Date())) ? 'pick' : 'today');
+  const [when, setWhen] = useState<'today' | 'pick' | 'recurring'>(prefill?.recurring ? 'recurring' : ex || (prefill?.date && dayKey(prefill.date) !== dayKey(new Date())) ? 'pick' : 'today');
   const [picked, setPicked] = useState(() => (ex ? new Date(ex.date) : prefill?.date ? new Date(prefill.date) : new Date()));
   const [start, setStart] = useState(() => new Date());
   const [freq, setFreq] = useState<Frequency>('monthly');

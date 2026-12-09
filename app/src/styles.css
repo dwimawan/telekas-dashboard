@@ -52,11 +52,11 @@ label > .field-btn { margin-top: 6px; }
 .field-end { flex: none; display: grid; place-items: center; width: 22px; height: 22px; color: var(--muted); }
 .field-end .qa-icon { width: 16px; height: 16px; }
 /* Checkbox and radio. `.switch` has its own look further down. */
-input[type='checkbox']:not(.switch), input[type='radio'] { appearance: none; -webkit-appearance: none; flex: none; display: inline-grid; place-content: center;
+input[type='checkbox']:not(.switch):not(.st-switch), input[type='radio'] { appearance: none; -webkit-appearance: none; flex: none; display: inline-grid; place-content: center;
   width: 20px; height: 20px; margin: 0; padding: 0; border: 1.5px solid var(--faint); border-radius: 6px; background: transparent; cursor: pointer; }
 input[type='radio'] { border-radius: 50% !important; }
-input[type='checkbox']:not(.switch):checked { background: var(--inverse); border-color: var(--inverse); }
-input[type='checkbox']:not(.switch):checked::after { content: ''; width: 5px; height: 10px; margin-top: -2px; border: solid var(--on-inverse); border-width: 0 2px 2px 0; transform: rotate(45deg); }
+input[type='checkbox']:not(.switch):not(.st-switch):checked { background: var(--inverse); border-color: var(--inverse); }
+input[type='checkbox']:not(.switch):not(.st-switch):checked::after { content: ''; width: 5px; height: 10px; margin-top: -2px; border: solid var(--on-inverse); border-width: 0 2px 2px 0; transform: rotate(45deg); }
 input[type='radio']:checked { border-color: var(--text); }
 input[type='radio']:checked::after { content: ''; width: 10px; height: 10px; border-radius: 50%; background: var(--text); }
 input[type='checkbox']:disabled, input[type='radio']:disabled { opacity: .45; cursor: default; }
@@ -1365,3 +1365,36 @@ button.ov-chip { background: transparent; }
 .ao-bar.now > span { background: var(--brand); }
 .ao-bar.future > span { background: var(--track); }
 .ao-bar small { color: var(--muted); font-size: 10px; white-space: nowrap; }
+
+/* ---- History on phones (oyenza /history): round actions, title, search, Period / Filter chips, summary ---- */
+.hm-head, .hm-chips, .hm-sum { display: none; }
+.h-wide-chips { display: contents; }
+.hs-title { margin: 14px 4px 8px; font-size: 13px; color: var(--muted); }
+.hs-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.hs-chips .h-chip:not(.on) { background: var(--card); }
+.hs-foot { display: flex; gap: 10px; position: sticky; z-index: 1; bottom: calc(-20px - env(safe-area-inset-bottom)); margin: 12px -16px calc(-20px - env(safe-area-inset-bottom));
+  padding: 10px 16px calc(20px + env(safe-area-inset-bottom)); background: color-mix(in srgb, var(--card) 45%, var(--bg)); }
+.hs-foot .st-btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
+.hs-dates { display: flex; flex-direction: column; margin-top: 8px; }
+.hs-rec { display: flex; align-items: center; gap: 12px; padding: 12px 14px; }
+.hs-rec + .hs-rec { border-top: 1px solid var(--line); }
+.hs-rec .emoji { flex: none; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; font-size: 20px; }
+.hs-rec-title { font-weight: 600; }
+.hs-rec-meta { font-size: 13px; color: var(--muted); }
+.hs-rec-next { font-size: 12px; color: var(--muted); }
+@media (max-width: 899px) {
+  .history .h-wide, .history .h-wide-chips { display: none; }
+  .hm-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 4px 0 14px; }
+  .hm-head .page-title { font-size: 34px; }
+  .hm-actions { display: flex; gap: 8px; }
+  .hm-round, .hm-pill { height: 44px; border-radius: 999px; background: var(--bg); border: 1px solid var(--line); box-shadow: 0 2px 10px rgba(0, 0, 0, .06); }
+  .hm-round { display: grid; place-items: center; width: 44px; padding: 0; }
+  .hm-pill { padding: 0 18px; font-size: 16px; font-weight: 500; }
+  .history .h-row { margin-bottom: 12px; }
+  .history .h-search { flex: 1 1 100%; height: 48px; }
+  .hm-chips { display: flex; gap: 8px; margin-bottom: 14px; }
+  .hm-chips .h-chip { height: 36px; background: var(--card); font-weight: 600; }
+  .hm-chips .ico { width: 16px; height: 16px; }
+  .hm-sum { display: block; margin: 0 4px 12px; font-size: 14px; color: var(--muted); }
+  .history .selection-bar { margin-bottom: 12px; }
+}
